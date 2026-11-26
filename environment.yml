@@ -1,0 +1,21 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 12 | Purpose: software environment for every script and workflow in this project (CONVENTIONS.md convention 21)
+# Human: Eric Edsinger
+# Create:   mamba env create -f environment.yml
+# Use:      conda activate movement_primitives_ethogram
+name: movement_primitives_ethogram
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - snakemake-minimal>=8
+  - pyyaml
+  - reportlab
+  - markdown-it-py
+  - openpyxl
+  - poppler          # pdftotext and pdftoppm, used to verify quotes and render figure previews
+  - ffmpeg           # decoding video frames, and ffprobe for reading video headers (phase 1)
+  - pillow           # reading image headers and EXIF metadata, browsing copies (phase 1)
+  - pillow-heif      # HEIC and HEIF images for Pillow (phase 1; added 2026-11-21)
+  - exiftool         # metadata Pillow cannot read, such as Apple's Live Photo ContentIdentifier (phase 1; added 2026-11-21)
+  - libjpeg-turbo    # jpegtran, for turning JPEG images without loss (phase 1; added 2026-11-21)

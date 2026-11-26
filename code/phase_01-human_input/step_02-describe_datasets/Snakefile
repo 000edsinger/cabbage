@@ -1,0 +1,190 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: Snakemake workflow for CABBAGE phase 1 step 2 (describe datasets); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+#
+# Order: 001 check the selection -> 002 rows of the selection -> 003 video facts, 004 image facts -> 005 companion files
+#        -> 006 manifest template and report -> 007 contact sheets -> 008 the light of every image, and sheets by brightness
+#        -> 009 what the human does next -> 010 run log.
+# Started by RUN-workflow.sh, which first checks the import and the configuration and gives the run its identity. Paths are
+# relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+# --- The human input must be imported and up to date (convention 42). RUN-workflow.sh checks it before giving the run ---
+# --- its identity; this checks again for anyone running snakemake directly.                                          ---
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+# --- The selection this run describes: the one in run_identity.tsv (the run's data), and its file ---
+IDENTITY_PATH = os.path.join( RUN_FOLDER, "run_identity.tsv" )
+if not os.path.exists( IDENTITY_PATH ):
+    raise WorkflowError( "run_identity.tsv is missing: start the run with bash RUN-workflow.sh, which checks the import and gives the run its identity." )
+with open( IDENTITY_PATH ) as identity_file:
+    IDENTITY_ROWS = { parts[ 0 ]: parts for parts in ( line.rstrip( "\n" ).split( "\t" ) for line in identity_file ) if len( parts ) == 3 }
+RUN_IDENTITY = "-".join( IDENTITY_ROWS.get( part, [ "", part + "_unknown" ] )[ 1 ] for part in ( "data", "code", "settings" ) )
+SELECTION_IDENTIFIER = IDENTITY_ROWS.get( "data", [ "", "", "" ] )[ 2 ].replace( "input datasets: ", "" )
+SELECTION_FILE = SELECTION_NAME = ""
+with open( os.path.join( PROJECT_ROOT, "human", "input", "imported", "human_input_identifiers.tsv" ) ) as map_file:
+    for line in map_file:
+        parts = line.rstrip( "\n" ).split( "\t" )
+        if parts[ 0 ] == SELECTION_IDENTIFIER and parts[ 10 ] == "Imported":
+            SELECTION_NAME, SELECTION_FILE = parts[ 2 ], os.path.join( PROJECT_ROOT, "human", "input", parts[ 4 ] )
+if not SELECTION_FILE:
+    raise WorkflowError( "The selection of this run is not an imported file in use: " + SELECTION_IDENTIFIER )
+TEMPLATE = "output/6-output/6-cabbage-phase_01-human_manifest_template-selection_" + SELECTION_IDENTIFIER + ".tsv"
+
+
+rule all:
+    input:
+        "output/10-output/10-run_log.md"
+
+
+rule check_selection:
+    input:
+        selection = SELECTION_FILE
+    output:
+        selection = "output/1-output/1-selection_checked.tsv",
+        findings = "output/1-output/1-findings.tsv",
+        check = "output/1-output/1-input_check.tsv"
+    shell:
+        "python3 001-python-check_selection.py --input_project_root {PROJECT_ROOT:q} --input_selection {input.selection:q} "
+        "--input_selection_name {SELECTION_NAME:q} --input_selection_identifier {SELECTION_IDENTIFIER:q} "
+        "--output_selection {output.selection:q} --output_findings {output.findings:q} --output_check_table {output.check:q}"
+
+
+rule filter_and_expand_rows_from_map:
+    input:
+        "output/1-output/1-selection_checked.tsv"
+    output:
+        all_rows = "output/2-output/2-rows_of_everything_imported.tsv",
+        rows = "output/2-output/2-rows_of_the_selection.tsv"
+    shell:
+        "python3 002-python-filter_and_expand_rows_from_map.py --input_project_root {PROJECT_ROOT:q} --input_selection {input:q} "
+        "--output_all_rows {output.all_rows:q} --output_rows {output.rows:q}"
+
+
+rule read_video_facts:
+    input:
+        "output/2-output/2-rows_of_the_selection.tsv"
+    output:
+        "output/3-output/3-video_facts.tsv"
+    threads: workflow.cores
+    shell:
+        "python3 003-python-read_video_facts.py --input_project_root {PROJECT_ROOT:q} --input_rows {input:q} "
+        "--input_cores {threads} --output_table {output:q}"
+
+
+rule read_image_facts:
+    input:
+        "output/2-output/2-rows_of_the_selection.tsv"
+    output:
+        table = "output/4-output/4-image_facts.tsv",
+        sets = directory( "output/4-output/4-image_set_images" ),
+        pairs = "output/4-output/4-live_photo_pairs.tsv"
+    threads: workflow.cores
+    shell:
+        "python3 004-python-read_image_facts.py --input_project_root {PROJECT_ROOT:q} --input_rows {input:q} "
+        "--input_cores {threads} --output_table {output.table:q} --output_set_folder {output.sets:q} "
+        "--output_live_photo_pairs {output.pairs:q}"
+
+
+rule read_companion_files:
+    input:
+        rows = "output/2-output/2-rows_of_the_selection.tsv",
+        all_rows = "output/2-output/2-rows_of_everything_imported.tsv",
+        sets = "output/4-output/4-image_set_images"
+    output:
+        table = "output/5-output/5-companion_facts.tsv",
+        sets = directory( "output/5-output/5-image_set_capture_times" )
+    shell:
+        "python3 005-python-read_companion_files.py --input_project_root {PROJECT_ROOT:q} --input_rows {input.rows:q} "
+        "--input_all_rows {input.all_rows:q} --input_image_set_folder {input.sets:q} "
+        "--output_table {output.table:q} --output_set_folder {output.sets:q}"
+
+
+rule write_manifest_template:
+    input:
+        check = "output/1-output/1-input_check.tsv",
+        rows = "output/2-output/2-rows_of_the_selection.tsv",
+        videos = "output/3-output/3-video_facts.tsv",
+        images = "output/4-output/4-image_facts.tsv",
+        companions = "output/5-output/5-companion_facts.tsv",
+        pairs = "output/4-output/4-live_photo_pairs.tsv"
+    output:
+        template = TEMPLATE,
+        report = "output/6-output/6-template_report.md"
+    shell:
+        "python3 006-python-write_manifest_template.py --input_check_table {input.check:q} --input_rows {input.rows:q} "
+        "--input_video_facts {input.videos:q} --input_image_facts {input.images:q} --input_companion_facts {input.companions:q} "
+        "--input_live_photo_pairs {input.pairs:q} "
+        "--output_template {output.template:q} --output_report {output.report:q}"
+
+
+rule make_contact_sheets:
+    input:
+        TEMPLATE
+    output:
+        sheets = directory( "output/7-output/7-contact_sheets" ),
+        overview = "output/7-output/7-overview.jpg",
+        table = "output/7-output/7-contact_sheets.tsv"
+    threads: workflow.cores
+    shell:
+        "python3 007-python-make_contact_sheets.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input:q} "
+        "--input_cores {threads} --output_folder {output.sheets:q} --output_overview {output.overview:q} --output_table {output.table:q}"
+
+
+rule measure_light:
+    input:
+        TEMPLATE
+    output:
+        brightness = "output/8-output/8-brightness_of_every_image.tsv",
+        summary = "output/8-output/8-light_summary.tsv",
+        sheets = directory( "output/8-output/8-light_sheets" )
+    threads: workflow.cores
+    shell:
+        "python3 008-python-measure_light.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input:q} --input_cores {threads} "
+        "--output_brightness {output.brightness:q} --output_summary {output.summary:q} --output_sheets {output.sheets:q}"
+
+
+rule write_for_the_human:
+    input:
+        rows = "output/2-output/2-rows_of_the_selection.tsv",
+        template = TEMPLATE,
+        report = "output/6-output/6-template_report.md",
+        sheets = "output/7-output/7-contact_sheets",
+        overview = "output/7-output/7-overview.jpg",
+        light_sheets = "output/8-output/8-light_sheets",
+        light_summary = "output/8-output/8-light_summary.tsv"
+    output:
+        "output/9-output/9-for_the_human.md"
+    shell:
+        "python3 009-python-write_for_the_human.py --input_project_root {PROJECT_ROOT:q} --input_rows {input.rows:q} "
+        "--input_template {input.template:q} --input_report {input.report:q} --input_contact_sheets {input.sheets:q} "
+        "--input_overview {input.overview:q} --input_light_sheets {input.light_sheets:q} --input_light_summary {input.light_summary:q} "
+        "--input_run_identity {RUN_IDENTITY} --output_message {output:q}"
+
+
+rule write_run_log:
+    input:
+        check = "output/1-output/1-input_check.tsv",
+        template = TEMPLATE,
+        report = "output/6-output/6-template_report.md",
+        message = "output/9-output/9-for_the_human.md",
+        sheets_table = "output/7-output/7-contact_sheets.tsv",
+        light_summary = "output/8-output/8-light_summary.tsv"
+    output:
+        log = "output/10-output/10-run_log.md",
+        environment = "output/10-output/10-environment.txt"
+    shell:
+        "python3 010-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
+        "--input_check_table {input.check:q} --input_template {input.template:q} --input_report {input.report:q} "
+        "--input_message {input.message:q} --input_sheets_table {input.sheets_table:q} --input_light_summary {input.light_summary:q} --input_project_root {PROJECT_ROOT:q} "
+        "--output_run_log {output.log:q} --output_environment {output.environment:q}"

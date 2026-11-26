@@ -1,0 +1,19 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 17 | Purpose: Python packages for SAM 3 on the rented GPU machine, installed by script 002 into a Python 3.12 environment made with uv
+# Human: Eric Edsinger
+# Follows the SAM 3 README at the pinned commit: Python 3.12 or newer, PyTorch 2.7 or newer (README installs 2.10.0 for CUDA 12.8), CUDA 12.6 or newer.
+# torch and torchvision come from the PyTorch CUDA 12.8 index (passed by script 002).
+# 2026-11-24: the packages SAM 3 imports when it starts but does not list (found by reading its source at the pinned commit):
+#   setuptools below 81 (for pkg_resources), einops, psutil, pycocotools, triton. imageio-ffmpeg brings ffmpeg for the videos.
+#   SAM 3 itself comes as an archive, so the machine needs no git. The exact versions installed are recorded with every run.
+torch==2.10.0
+torchvision
+numpy<2
+pillow
+huggingface_hub
+setuptools<81
+einops
+psutil
+pycocotools
+triton
+imageio-ffmpeg
+sam3 @ https://github.com/facebookresearch/sam3/archive/31cb7e624e4fe95301b1be1d4e809111593d2e45.zip

@@ -1,0 +1,7 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: Python packages for YOLO on the rented GPU machine, installed by script 002 into a Python 3.12 environment made with uv
+# Human: Eric Edsinger
+# torch and torchvision come from the PyTorch CUDA 12.8 index (passed by script 002). Ultralytics 8.4.219 was the newest on 2026-11-26.
+# The exact versions installed are recorded with every run.
+torch==2.10.0
+torchvision
+ultralytics==8.4.219

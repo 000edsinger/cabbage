@@ -1,0 +1,119 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: Snakemake workflow for CABBAGE phase 1 step 4 (prepare datasets); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+#
+# Order: 001 check the manifest (as step 3) -> 002 ready to prepare -> 003 prepare the copies -> 004 verify them -> 005 run log.
+# Started by RUN-workflow.sh, which first checks the import and the configuration and gives the run its identity. Paths are
+# relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+# --- The human input must be imported and up to date (convention 42). RUN-workflow.sh checks it before giving the run ---
+# --- its identity; this checks again for anyone running snakemake directly.                                          ---
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+# --- The manifest whose datasets this run prepares: the one in run_identity.tsv (the run's data), and its file ---
+IDENTITY_PATH = os.path.join( RUN_FOLDER, "run_identity.tsv" )
+if not os.path.exists( IDENTITY_PATH ):
+    raise WorkflowError( "run_identity.tsv is missing: start the run with bash RUN-workflow.sh, which checks the import and gives the run its identity." )
+with open( IDENTITY_PATH ) as identity_file:
+    IDENTITY_ROWS = { parts[ 0 ]: parts for parts in ( line.rstrip( "\n" ).split( "\t" ) for line in identity_file ) if len( parts ) == 3 }
+MANIFEST_IDENTIFIER = IDENTITY_ROWS.get( "data", [ "", "", "" ] )[ 2 ].replace( "input datasets: ", "" )
+MANIFEST_FILE = MANIFEST_NAME = ""
+with open( os.path.join( PROJECT_ROOT, "human", "input", "imported", "human_input_identifiers.tsv" ) ) as map_file:
+    for line in map_file:
+        parts = line.rstrip( "\n" ).split( "\t" )
+        if parts[ 0 ] == MANIFEST_IDENTIFIER and parts[ 10 ] == "Imported":
+            MANIFEST_NAME, MANIFEST_FILE = parts[ 2 ], os.path.join( PROJECT_ROOT, "human", "input", parts[ 4 ] )
+if not MANIFEST_FILE:
+    raise WorkflowError( "The manifest of this run is not an imported file in use: " + MANIFEST_IDENTIFIER )
+
+
+COPIES = "output/3-output/3-" + MANIFEST_IDENTIFIER + "-prepared_datasets"
+COPIES_TABLE = "output/3-output/3-" + MANIFEST_IDENTIFIER + "-prepared_files.tsv"
+DATASETS_TABLE = "output/4-output/4-" + MANIFEST_IDENTIFIER + "-prepared_datasets.tsv"
+
+
+rule all:
+    input:
+        "output/5-output/5-run_log.md"
+
+
+rule check_manifest:
+    input:
+        manifest = MANIFEST_FILE
+    output:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        findings = "output/1-output/1-findings.tsv"
+    shell:
+        "python3 001-python-check_manifest.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input.manifest:q} "
+        "--input_manifest_name {MANIFEST_NAME:q} --output_manifest {output.manifest:q} --output_findings {output.findings:q}"
+
+
+rule check_ready_to_prepare:
+    input:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        manifest_file = MANIFEST_FILE,
+        config = "START_HERE-human_config.yaml"
+    output:
+        files = "output/2-output/2-files_to_prepare.tsv",
+        check = "output/2-output/2-ready_check.tsv"
+    shell:
+        "python3 002-python-check_ready_to_prepare.py --input_project_root {PROJECT_ROOT:q} --input_config {input.config:q} --input_manifest {input.manifest:q} "
+        "--input_manifest_identifier {MANIFEST_IDENTIFIER:q} --input_manifest_file {input.manifest_file:q} --output_files {output.files:q} --output_check {output.check:q}"
+
+
+rule prepare_copies:
+    input:
+        "output/2-output/2-files_to_prepare.tsv"
+    output:
+        folder = directory( COPIES ),
+        table = COPIES_TABLE
+    threads: workflow.cores
+    shell:
+        "python3 003-python-prepare_copies.py --input_project_root {PROJECT_ROOT:q} --input_files {input:q} --input_cores {threads} "
+        "--output_folder {output.folder:q} --output_table {output.table:q}"
+
+
+rule verify_copies:
+    input:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        files = "output/2-output/2-files_to_prepare.tsv",
+        table = COPIES_TABLE,
+        folder = COPIES
+    output:
+        table = DATASETS_TABLE,
+        verification = "output/4-output/4-verification.tsv"
+    threads: workflow.cores
+    shell:
+        "python3 004-python-verify_copies.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input.manifest:q} --input_files {input.files:q} "
+        "--input_prepared_files {input.table:q} --input_prepared_folder {input.folder:q} --input_cores {threads} "
+        "--output_table {output.table:q} --output_verification {output.verification:q}"
+
+
+rule write_run_log:
+    input:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        findings = "output/1-output/1-findings.tsv",
+        check = "output/2-output/2-ready_check.tsv",
+        files = COPIES_TABLE,
+        table = DATASETS_TABLE,
+        verification = "output/4-output/4-verification.tsv"
+    output:
+        log = "output/5-output/5-run_log.md",
+        environment = "output/5-output/5-environment.txt"
+    shell:
+        "python3 005-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
+        "--input_manifest_name {MANIFEST_NAME:q} --input_manifest_identifier {MANIFEST_IDENTIFIER:q} --input_manifest_file {MANIFEST_FILE:q} "
+        "--input_manifest {input.manifest:q} --input_findings {input.findings:q} --input_ready_check {input.check:q} --input_prepared_files {input.files:q} "
+        "--input_prepared_datasets {input.table:q} --input_verification {input.verification:q} --input_project_root {PROJECT_ROOT:q} "
+        "--output_run_log {output.log:q} --output_environment {output.environment:q}"

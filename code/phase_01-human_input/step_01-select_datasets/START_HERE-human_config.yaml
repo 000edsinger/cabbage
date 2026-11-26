@@ -1,0 +1,18 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 November 21, for selecting datasets 2026 November 24 | Purpose: settings for CABBAGE phase 1 step 1, select datasets
+# Human: Eric Edsinger
+#
+# This step reads the whole imported human input; there is nothing to choose about the data.
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
+#
+# This file is in the template (code/...). Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_01-human_input/step_01-select_datasets   (then the run's details are set: RUN-set_run_details.sh)
+# ============================================================================
+
+# The data of this step: the latest import of the human input (human/input/imported/). Not to be changed.
+data: latest_import
+
+# Number of processor cores Snakemake may use
+cores: 8

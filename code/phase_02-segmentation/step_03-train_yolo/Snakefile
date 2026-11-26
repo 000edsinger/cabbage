@@ -1,0 +1,77 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: Snakemake workflow for CABBAGE phase 2 step 3 (train YOLO on a rented GPU machine, evaluate it on the validation images); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+#
+# Order: 001 find the training set -> 002 train on the GPU machine (002 starts 003 there) -> 004 evaluate on the validation images -> 005 run log.
+# Started by RUN-workflow.sh. Paths are relative to the run folder; the project root is four levels up.
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+LABELS = str( config[ "datasets" ][ 0 ][ "dataset_identifier" ] )
+TRAINING_SET = os.path.join( PROJECT_ROOT, "analysis", "phase_02-segmentation", "output_to_input", "step_02-correct_segmentation", LABELS, "2-" + LABELS + "-training_set" )
+IMAGES = "output/1-output/1-" + LABELS + "-training_images.tsv"
+RESULTS = "output/2-output/2-" + LABELS + "-results"
+SUMMARY = "output/4-output/4-" + LABELS + "-validation_summary.tsv"
+
+
+rule all:
+    input:
+        "output/5-output/5-run_log.md"
+
+
+rule list_training_set:
+    input:
+        "START_HERE-human_config.yaml"
+    output:
+        IMAGES
+    shell:
+        "python3 001-python-list_training_set.py --input_project_root {PROJECT_ROOT:q} --input_config {input:q} --output_images {output:q}"
+
+
+rule train_on_gpu_machine:
+    input:
+        images = IMAGES,
+        script = "003-python-train_and_predict_yolo.py",
+        requirements = "yolo_gpu_requirements.txt"
+    output:
+        record = "output/2-output/2-gpu_machine_record.txt"
+    shell:
+        "python3 002-python-train_on_gpu_machine.py --input_project_root {PROJECT_ROOT:q} --input_config START_HERE-human_config.yaml --input_images {input.images:q} "
+        "--output_folder {RESULTS:q} --output_record {output.record:q}"
+
+
+rule evaluate_on_validation:
+    input:
+        images = IMAGES,
+        record = "output/2-output/2-gpu_machine_record.txt"
+    output:
+        per_image = "output/4-output/4-" + LABELS + "-validation_per_image.tsv",
+        summary = SUMMARY,
+        overlays = directory( "output/4-output/4-" + LABELS + "-validation_overlays" )
+    shell:
+        "python3 004-python-evaluate_on_validation.py --input_config START_HERE-human_config.yaml --input_images {input.images:q} --input_training_set {TRAINING_SET:q} "
+        "--input_results {RESULTS:q} --output_per_image {output.per_image:q} --output_summary {output.summary:q} --output_overlays {output.overlays:q}"
+
+
+rule write_run_log:
+    input:
+        images = IMAGES,
+        record = "output/2-output/2-gpu_machine_record.txt",
+        summary = SUMMARY
+    output:
+        log = "output/5-output/5-run_log.md",
+        environment = "output/5-output/5-environment.txt"
+    shell:
+        "python3 005-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml --input_images {input.images:q} --input_results {RESULTS:q} "
+        "--input_record {input.record:q} --input_summary {input.summary:q} --input_project_root {PROJECT_ROOT:q} --output_run_log {output.log:q} --output_environment {output.environment:q}"

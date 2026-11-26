@@ -1,0 +1,98 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: Snakemake workflow for CABBAGE phase 1 step 3 (verify datasets); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+#
+# Order: 001 check the manifest -> 002 contact sheets -> 003 what the human does next -> 004 run log.
+# Started by RUN-workflow.sh, which first checks the import and the configuration and gives the run its identity. Paths are
+# relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+# --- The human input must be imported and up to date (convention 42). RUN-workflow.sh checks it before giving the run ---
+# --- its identity; this checks again for anyone running snakemake directly.                                          ---
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+# --- The manifest this run verifies: the one in run_identity.tsv (the run's data), and its file ---
+IDENTITY_PATH = os.path.join( RUN_FOLDER, "run_identity.tsv" )
+if not os.path.exists( IDENTITY_PATH ):
+    raise WorkflowError( "run_identity.tsv is missing: start the run with bash RUN-workflow.sh, which checks the import and gives the run its identity." )
+with open( IDENTITY_PATH ) as identity_file:
+    IDENTITY_ROWS = { parts[ 0 ]: parts for parts in ( line.rstrip( "\n" ).split( "\t" ) for line in identity_file ) if len( parts ) == 3 }
+MANIFEST_IDENTIFIER = IDENTITY_ROWS.get( "data", [ "", "", "" ] )[ 2 ].replace( "input datasets: ", "" )
+MANIFEST_FILE = MANIFEST_NAME = ""
+with open( os.path.join( PROJECT_ROOT, "human", "input", "imported", "human_input_identifiers.tsv" ) ) as map_file:
+    for line in map_file:
+        parts = line.rstrip( "\n" ).split( "\t" )
+        if parts[ 0 ] == MANIFEST_IDENTIFIER and parts[ 10 ] == "Imported":
+            MANIFEST_NAME, MANIFEST_FILE = parts[ 2 ], os.path.join( PROJECT_ROOT, "human", "input", parts[ 4 ] )
+if not MANIFEST_FILE:
+    raise WorkflowError( "The manifest of this run is not an imported file in use: " + MANIFEST_IDENTIFIER )
+
+
+rule all:
+    input:
+        "output/4-output/4-run_log.md"
+
+
+rule check_manifest:
+    input:
+        manifest = MANIFEST_FILE
+    output:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        findings = "output/1-output/1-findings.tsv"
+    shell:
+        "python3 001-python-check_manifest.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input.manifest:q} "
+        "--input_manifest_name {MANIFEST_NAME:q} --output_manifest {output.manifest:q} --output_findings {output.findings:q}"
+
+
+rule make_contact_sheets:
+    input:
+        "output/1-output/1-manifest_checked.tsv"
+    output:
+        sheets = directory( "output/2-output/2-contact_sheets" ),
+        overview = "output/2-output/2-overview.jpg",
+        table = "output/2-output/2-contact_sheets.tsv"
+    threads: workflow.cores
+    shell:
+        "python3 002-python-make_contact_sheets.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input:q} "
+        "--input_cores {threads} --output_folder {output.sheets:q} --output_overview {output.overview:q} --output_table {output.table:q}"
+
+
+rule write_for_the_human:
+    input:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        findings = "output/1-output/1-findings.tsv",
+        sheets = "output/2-output/2-contact_sheets",
+        overview = "output/2-output/2-overview.jpg"
+    output:
+        "output/3-output/3-for_the_human.md"
+    shell:
+        "python3 003-python-write_for_the_human.py --input_project_root {PROJECT_ROOT:q} --input_manifest_name {MANIFEST_NAME:q} "
+        "--input_manifest {input.manifest:q} --input_findings {input.findings:q} --input_contact_sheets {input.sheets:q} "
+        "--input_overview {input.overview:q} --output_message {output:q}"
+
+
+rule write_run_log:
+    input:
+        manifest = "output/1-output/1-manifest_checked.tsv",
+        findings = "output/1-output/1-findings.tsv",
+        message = "output/3-output/3-for_the_human.md",
+        sheets_table = "output/2-output/2-contact_sheets.tsv"
+    output:
+        log = "output/4-output/4-run_log.md",
+        environment = "output/4-output/4-environment.txt"
+    shell:
+        "python3 004-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
+        "--input_manifest_name {MANIFEST_NAME:q} --input_manifest_identifier {MANIFEST_IDENTIFIER:q} --input_manifest_file {MANIFEST_FILE:q} "
+        "--input_manifest {input.manifest:q} --input_findings {input.findings:q} --input_message {input.message:q} "
+        "--input_sheets_table {input.sheets_table:q} --input_project_root {PROJECT_ROOT:q} "
+        "--output_run_log {output.log:q} --output_environment {output.environment:q}"

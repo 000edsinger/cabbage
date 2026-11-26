@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use CABBAGE, please cite it as below."
+title: "CABBAGE: Comparative Analysis of Behavior across Biodiversity and Automata using Generalizable Ethograms"
+type: software
+authors:
+  - family-names: Edsinger
+    given-names: Eric
+  - family-names: King
+    given-names: Isabella
+license: MIT
+repository-code: "https://github.com/000edsinger/cabbage"
+version: "0.1.0-development"
+date-released: "2026-11-26"
+keywords:
+  - behavior
+  - ethogram
+  - computer vision
+  - segmentation
+  - reproducibility
+  - Snakemake

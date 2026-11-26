@@ -1,0 +1,1145 @@
+################ A. basics
+== T1 check before any import (expect IMPORT NEEDED, exit 1)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 21. The import compares their checksums.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+== T2 dry run (expect a plan, nothing created)
+$ import --dry-run
+    Import plan:
+      unchanged:                 0 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          21
+      new image sets:            0 (0 images)
+      retired:                   0
+    Dry run: nothing changed.
+    exit 0
+added
+== T3 sets listed, timelapse C holds .DS_Store (expect a stop naming it, exit 1)
+$ import 
+    Created 23 missing folders: human/input/imported/, human/input/outside_data_details/, human/research_notebook/input_preparation/outside_data/, human/input/added/cabbage_inputs/phase_01/, ...
+    CRITICAL ERROR: Image set folder outside_data/timelapse C holds files with endings not allowed for it (allowed: .jpg, .jpeg, .png, .tif, .tiff, in any letter case), 1 in all: .DS_Store
+    CRITICAL ERROR: A set folder holds only the images of that set. If these files are images of the set, add their ending to the column
+    CRITICAL ERROR: Additional_Image_Endings on the folder's line in image_sets_sequential.tsv (for example .heic). Otherwise clean up the
+    CRITICAL ERROR: folder in added/ (or take the folder out of the table). Then import again.
+    exit 1
+== T4 .DS_Store removed (expect import of 3 singles and 3 sets)
+$ import 
+    Import plan:
+      unchanged:                 0 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          3
+      new image sets:            3 (17 images): outside_data/timelapse A, outside_data/timelapse B, outside_data/timelapse C
+      retired:                   0
+    Reading 20 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_outside_data_0000000004: 12 images from outside_data/timelapse A
+      image set cabbage_outside_data_0000000005: 3 images from outside_data/timelapse B
+      image set cabbage_outside_data_0000000006: 2 images from outside_data/timelapse C
+    Imported. New identifiers: 20 (single files: 3, image sets: 3); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+   imported/:
+     cabbage_outside_data_0000000001.MOV
+     cabbage_outside_data_0000000002.MOV
+     cabbage_outside_data_0000000003.txt
+     cabbage_outside_data_0000000004_image_01.jpg
+     cabbage_outside_data_0000000004_image_02.jpg
+     cabbage_outside_data_0000000004_image_03.jpg
+     cabbage_outside_data_0000000004_image_04.jpg
+     cabbage_outside_data_0000000004_image_05.jpg
+     cabbage_outside_data_0000000004_image_06.jpg
+     cabbage_outside_data_0000000004_image_07.jpg
+     cabbage_outside_data_0000000004_image_08.jpg
+     cabbage_outside_data_0000000004_image_09.jpg
+     cabbage_outside_data_0000000004_image_10.jpg
+     cabbage_outside_data_0000000004_image_11.jpg
+     cabbage_outside_data_0000000004_image_12.png
+     cabbage_outside_data_0000000005_image_1.JPG
+     cabbage_outside_data_0000000005_image_2.JPG
+     cabbage_outside_data_0000000005_image_3.JPG
+     cabbage_outside_data_0000000006_image_1.tif
+     cabbage_outside_data_0000000006_image_2.jpeg
+     human_input_identifiers.tsv
+     image_sets_sequential-STAMP.tsv
+     import_record-STAMP.tsv
+   map header:
+     Identifier
+     Added_Path
+     Added_File_Name
+     Checksum
+     Imported_Path
+     Imported_File_Name
+     Size_In_Bytes
+     Modification_Time_In_Seconds
+     Change_Time_In_Seconds
+     Imported_At
+     Status
+     Status_Changed_At
+     Retired_Reason
+     Image_Set_Sequential
+     Image_Sets_Sequential_Table_Checksum
+   two map rows:
+     cabbage_outside_data_0000000001  |  added/outside_data/folder one/clip 1.MOV  |  SHA  |  10  |  SECONDS  |  SECONDS  |  
+     cabbage_outside_data_0000000004_image_02  |  added/outside_data/timelapse A/IMG_0002.jpg  |  SHA  |  5  |  SECONDS  |  SECONDS  |  cabbage_outside_data_0000000004 (outside_data/timelapse A)
+   link target:
+     link cabbage_outside_data_0000000001.MOV -> ../added/outside_data/folder one/clip 1.MOV
+video one
+     record import_record-STAMP.tsv: Added 20,Run 1
+       Added  |  cabbage_outside_data_0000000001  |  added/outside_data/folder one/clip 1.MOV  |    |  new file
+       Added  |  cabbage_outside_data_0000000002  |  added/outside_data/folder two/clip 1.MOV  |    |  new file
+       Added  |  cabbage_outside_data_0000000003  |  added/outside_data/folder two/notes.txt  |    |  new file
+       Added  |  cabbage_outside_data_0000000004_image_01  |  added/outside_data/timelapse A/IMG_0001.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_02  |  added/outside_data/timelapse A/IMG_0002.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_03  |  added/outside_data/timelapse A/IMG_0003.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_04  |  added/outside_data/timelapse A/IMG_0004.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_05  |  added/outside_data/timelapse A/IMG_0005.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_06  |  added/outside_data/timelapse A/IMG_0006.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_07  |  added/outside_data/timelapse A/IMG_0007.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_08  |  added/outside_data/timelapse A/IMG_0008.jpg  |    |  image of a new image set in outside_data/timelapse A
+       Added  |  cabbage_outside_data_0000000004_image_09  |  added/outside_data/timelapse A/IMG_0009.jpg  |    |  image of a new image set in outside_data/timelapse A
+== T5 check (expect pass)
+$ import --check
+    Human input check passed: imported/ matches added/ (20 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== T6 import again, nothing changed (expect Nothing to import, no new table copy, no new record)
+$ import 
+    Import plan:
+      unchanged:                 20 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Nothing to import: imported/ already matches added/ (20 files).
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     image_sets_sequential-STAMP.tsv
+     import_record-STAMP.tsv
+== T7 change a single file (expect check to fail, then retire 1 and import 1 new)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: Imported identifiers that no longer match added/ as recorded: 1. The import keeps, moves or retires each one by checksum.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   1
+        retire  cabbage_outside_data_0000000001 (added/outside_data/folder one/clip 1.MOV): contents changed (new checksum)
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 1; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+   retired rows:
+     cabbage_outside_data_0000000001  |  Retired  |  contents changed (new checksum)
+   links for clip 1:
+     cabbage_outside_data_0000000007.MOV
+== T8 add an image to set B (expect set retired and imported again under a new counter)
+$ import 
+    Import plan:
+      unchanged:                 17 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            1 (4 images): outside_data/timelapse B
+      retired:                   3
+        retire  cabbage_outside_data_0000000005_image_1 (added/outside_data/timelapse B/frame 1.JPG): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000005_image_2 (added/outside_data/timelapse B/frame 2.JPG): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000005_image_3 (added/outside_data/timelapse B/frame 3.JPG): image set changed (images added, removed, changed or reordered)
+    Reading 4 files (0.0 GB) to record the checksums of new files ...
+      image set cabbage_outside_data_0000000008: 4 images from outside_data/timelapse B
+    Imported. New identifiers: 4 (single files: 0, image sets: 1); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 3; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+          12 cabbage_outside_data_0000000004
+           2 cabbage_outside_data_0000000006
+           4 cabbage_outside_data_0000000008
+== T9 take timelapse C out of the table (expect its 2 images retired and imported as single files; new table copy)
+$ import 
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          2
+      new image sets:            0 (0 images)
+      retired:                   2
+        retire  cabbage_outside_data_0000000006_image_1 (added/outside_data/timelapse C/c1.tif): folder no longer listed in image_sets_sequential.tsv
+        retire  cabbage_outside_data_0000000006_image_2 (added/outside_data/timelapse C/c2.jpeg): folder no longer listed in image_sets_sequential.tsv
+    Reading 2 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+    Imported. New identifiers: 2 (single files: 2, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 2; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     image_sets_sequential-STAMP.tsv
+     image_sets_sequential-STAMP.tsv
+== T10 a set folder with an unlisted ending, .gif (expect a stop)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse A holds files with endings not allowed for it (allowed: .jpg, .jpeg, .png, .tif, .tiff, in any letter case), 1 in all: x.gif
+    CRITICAL ERROR: A set folder holds only the images of that set. If these files are images of the set, add their ending to the column
+    CRITICAL ERROR: Additional_Image_Endings on the folder's line in image_sets_sequential.tsv (for example .heic). Otherwise clean up the
+    CRITICAL ERROR: folder in added/ (or take the folder out of the table). Then import again.
+    exit 1
+== T11 a map row with a missing field (expect a stop, not a silent skip)
+$ import --check
+    CRITICAL ERROR: The map imported/human_input_identifiers.tsv, line 3: 14 fields instead of 15.
+    exit 1
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ B. the table
+== T13 a .HEIC image added to set A, ending not listed (expect check to stop, naming the file and the column Additional_Image_Endings)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse A holds files with endings not allowed for it (allowed: .jpg, .jpeg, .png, .tif, .tiff, in any letter case), 1 in all: IMG_0050.HEIC
+    CRITICAL ERROR: A set folder holds only the images of that set. If these files are images of the set, add their ending to the column
+    CRITICAL ERROR: Additional_Image_Endings on the folder's line in image_sets_sequential.tsv (for example .heic). Otherwise clean up the
+    CRITICAL ERROR: folder in added/ (or take the folder out of the table). Then import again.
+    exit 1
+== T14 ending listed without its dot, heic (expect a stop)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv, line 2 (outside_data/timelapse A): "heic" is not a file ending. Write endings with their dot, separated by commas, for example .heic,.dng
+    exit 1
+== T15 endings listed as ' .heic, .DNG ' (spaces, capitals) (expect set A imported again with 13 images, the .HEIC at its sorted place; new table copy)
+$ import 
+    Import plan:
+      unchanged:                 9 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            1 (13 images): outside_data/timelapse A
+      retired:                   12
+        retire  cabbage_outside_data_0000000004_image_01 (added/outside_data/timelapse A/IMG_0001.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_02 (added/outside_data/timelapse A/IMG_0002.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_03 (added/outside_data/timelapse A/IMG_0003.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_04 (added/outside_data/timelapse A/IMG_0004.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_05 (added/outside_data/timelapse A/IMG_0005.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_06 (added/outside_data/timelapse A/IMG_0006.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_07 (added/outside_data/timelapse A/IMG_0007.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_08 (added/outside_data/timelapse A/IMG_0008.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_09 (added/outside_data/timelapse A/IMG_0009.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_10 (added/outside_data/timelapse A/IMG_0010.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_11 (added/outside_data/timelapse A/IMG_0011.jpg): image set changed (images added, removed, changed or reordered)
+        retire  cabbage_outside_data_0000000004_image_12 (added/outside_data/timelapse A/IMG_0099.png): image set changed (images added, removed, changed or reordered)
+    Reading 13 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_outside_data_0000000011: 13 images from outside_data/timelapse A
+    Imported. New identifiers: 13 (single files: 0, image sets: 1); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 12; files now imported: 22.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+           4 cabbage_outside_data_0000000008
+          13 cabbage_outside_data_0000000011
+     cabbage_outside_data_0000000011_image_11.jpg  |  added/outside_data/timelapse A/IMG_0011.jpg
+     cabbage_outside_data_0000000011_image_12.HEIC  |  added/outside_data/timelapse A/IMG_0050.HEIC
+     cabbage_outside_data_0000000011_image_13.png  |  added/outside_data/timelapse A/IMG_0099.png
+   check:
+$ import --check
+    Human input check passed: imported/ matches added/ (22 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== T16 header line missing from the table (expect a stop naming what was found)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv does not have the columns this version of the import tool reads (its first line, separated by tabs).
+    CRITICAL ERROR: Expected: Folder_Path, Additional_Image_Endings
+    CRITICAL ERROR: Found:    outside_data/timelapse A, .heic
+    exit 1
+$ import 
+    CRITICAL ERROR: image_sets_sequential.tsv does not have the columns this version of the import tool reads (its first line, separated by tabs).
+    CRITICAL ERROR: Expected: Folder_Path, Additional_Image_Endings
+    CRITICAL ERROR: Found:    outside_data/timelapse A, .heic
+    exit 1
+== T17 a folder listed twice (expect a stop)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv, line 4 (outside_data/timelapse B): the folder is listed twice.
+    exit 1
+== T18 a line with 3 fields (expect a stop)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv, line 2 (outside_data/timelapse A): 3 fields; the table has 2 columns (Folder_Path, Additional_Image_Endings), separated by tabs.
+    exit 1
+== T19 endings without a folder (expect a stop)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv, line 4 (no folder): image endings are given without a folder.
+    exit 1
+== T20 comment and blank lines are skipped (expect check to pass)
+$ import --check
+    Human input check passed: imported/ matches added/ (22 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+   table restored:
+$ import --check
+    Human input check passed: imported/ matches added/ (22 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ C. numbering of image sets
+== T23 unpadded numbers, d 1, d 2, d 10 (expect check and import to stop on the numbering, naming d 1.jpg and d 10.jpg; nothing imported)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse D: a number that changes from image to image has 1 digit in some names and 2 digits in others, for example "d 1.jpg" and "d 10.jpg".
+    CRITICAL ERROR: The images of a set are ordered by name, so that number needs the same number of digits in every name, with leading zeros.
+    CRITICAL ERROR: Rename the images in added/ so that it has 2 digits in every name (01, 02 and so on), then import again.
+    exit 1
+$ import 
+    CRITICAL ERROR: Image set folder outside_data/timelapse D: a number that changes from image to image has 1 digit in some names and 2 digits in others, for example "d 1.jpg" and "d 10.jpg".
+    CRITICAL ERROR: The images of a set are ordered by name, so that number needs the same number of digits in every name, with leading zeros.
+    CRITICAL ERROR: Rename the images in added/ so that it has 2 digits in every name (01, 02 and so on), then import again.
+    exit 1
+   map rows for timelapse D: 0
+== T24 the same images renamed with leading zeros, d 01, d 02, d 10 (expect import; positions follow the numbers)
+$ import 
+    Import plan:
+      unchanged:                 22 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            1 (3 images): outside_data/timelapse D
+      retired:                   0
+    Reading 3 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_outside_data_0000000012: 3 images from outside_data/timelapse D
+    Imported. New identifiers: 3 (single files: 0, image sets: 1); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 25.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 20 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     cabbage_outside_data_0000000012_image_1.jpg  |  added/outside_data/timelapse D/d 01.jpg
+     cabbage_outside_data_0000000012_image_2.jpg  |  added/outside_data/timelapse D/d 02.jpg
+     cabbage_outside_data_0000000012_image_3.jpg  |  added/outside_data/timelapse D/d 10.jpg
+== T25 the same number written two ways, e 1, e 01, e 2 (expect a stop on the numbering)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse E: a number that changes from image to image has 1 digit in some names and 2 digits in others, for example "e 1.jpg" and "e 01.jpg".
+    CRITICAL ERROR: The images of a set are ordered by name, so that number needs the same number of digits in every name, with leading zeros.
+    CRITICAL ERROR: Rename the images in added/ so that it has 2 digits in every name (01, 02 and so on), then import again.
+    exit 1
+== T26 same-width numbers after different text, a_001, a_002, b_001 (expect no stop)
+$ import --dry-run
+    Import plan:
+      unchanged:                 25 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          3
+      new image sets:            1 (3 images): outside_data/timelapse F
+      retired:                   0
+    Dry run: nothing changed.
+    exit 0
+== T27 one width but too few digits: 10 images, g 0 to g 9 (expect a stop: 10 images need 2 digits)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse G: the number that changes from image to image has 1 digit, but 10 images need at least 2 (for example "g 0.jpg").
+    CRITICAL ERROR: The images of a set are ordered by name, so their numbers need at least as many digits as the image count has, with leading zeros.
+    CRITICAL ERROR: Rename the images in added/ with a number of 2 digits or more (01, 02 and so on), then import again.
+    exit 1
+== T28 120 images named by date and time, 2025-05-23_HH-MM-00 (hour and minute change, 2 digits each; 4 together for 120 images) (expect no stop)
+     first and last: 2025-05-23_17-00-00.png
+     first and last: 2025-05-23_22-57-00.png
+$ import --dry-run
+    Import plan:
+      unchanged:                 25 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          16
+      new image sets:            1 (120 images): outside_data/timelapse H
+      retired:                   0
+    Dry run: nothing changed.
+    exit 0
+== T29 names that do not follow one pattern, k 001, k 002, k 002 (1) (expect a stop)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse K: the names do not follow one pattern. Some hold 1 number and others 2, for example "k 001.jpg" and "k 002 (1).jpg".
+    CRITICAL ERROR: Clean up the folder in added/ so that all names follow one pattern, then import again.
+    exit 1
+== T30 no number that changes, m a, m b (expect a stop)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse M: no number in the names changes from image to image, so the names do not number the images (for example "m a.jpg").
+    CRITICAL ERROR: The images of a set are ordered by name, so their numbers need at least as many digits as the image count has, with leading zeros.
+    CRITICAL ERROR: Rename the images in added/ with a number of 1 digit or more (1, 2 and so on), then import again.
+    exit 1
+== T31 numbering fine but the order differs by number, a1.jpg and a!2.jpg (expect the last safeguard, the order check, to stop)
+$ import --check
+    CRITICAL ERROR: Image set folder outside_data/timelapse N: the images would come out in a different order with the numbers in their names compared as numbers
+    CRITICAL ERROR: (2 of 2 images would change place). For example, "a!2.jpg" comes before "a1.jpg" by name,
+    CRITICAL ERROR: but after it by number. The images of a set are ordered by name, so rename them in added/ so that their order by name
+    CRITICAL ERROR: is their order, then import again.
+    exit 1
+== T32 a set of one image without numbers, only.jpg (expect no stop)
+$ import --dry-run
+    Import plan:
+      unchanged:                 25 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          143
+      new image sets:            1 (1 image): outside_data/timelapse P
+      retired:                   0
+    Dry run: nothing changed.
+    exit 0
+################ D. identity: path, size, times and checksum (a fresh project)
+   first import done:
+     cabbage_outside_data_0000000001  |  added/outside_data/folder one/clip 1.MOV
+     cabbage_outside_data_0000000002  |  added/outside_data/folder two/clip 1.MOV
+     cabbage_outside_data_0000000003  |  added/outside_data/folder two/notes.txt
+== D1 a single file touched: new modification time, same contents (expect check to fail; import keeps cabbage_outside_data_0000000001, Updated)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: Imported identifiers that no longer match added/ as recorded: 1. The import keeps, moves or retires each one by checksum.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       1 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 1 with sizes or times updated, 0 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Run 1,Updated 1
+       Updated  |  cabbage_outside_data_0000000001  |  added/outside_data/folder one/clip 1.MOV  |    |  same checksum; size or times updated
+$ import --check
+    Human input check passed: imported/ matches added/ (20 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== D2 a file's permissions changed: only the change time differs (expect check to fail; import keeps the identifier, Updated)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: Imported identifiers that no longer match added/ as recorded: 1. The import keeps, moves or retires each one by checksum.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       1 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 1 with sizes or times updated, 0 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Run 1,Updated 1
+       Updated  |  cabbage_outside_data_0000000003  |  added/outside_data/folder two/notes.txt  |    |  same checksum; size or times updated
+== D3 contents edited in place, same size, modification time set back (expect the change time to catch it: new identifier; old one retired, contents changed)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: Imported identifiers that no longer match added/ as recorded: 1. The import keeps, moves or retires each one by checksum.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   1
+        retire  cabbage_outside_data_0000000003 (added/outside_data/folder two/notes.txt): contents changed (new checksum)
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 1; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 1,Retired 1,Run 1
+       Retired  |  cabbage_outside_data_0000000003  |  added/outside_data/folder two/notes.txt  |    |  contents changed (new checksum)
+       Added  |  cabbage_outside_data_0000000007  |  added/outside_data/folder two/notes.txt  |    |  new contents at this path
+== D4 a file renamed (expect its identifier to move with it: Moved, link pointing to the new path)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000002: added/outside_data/folder two/clip 1.MOV  ->  added/outside_data/folder two/clip one.MOV
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 1 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 1,Run 1
+       Moved  |  cabbage_outside_data_0000000002  |  added/outside_data/folder two/clip one.MOV  |  added/outside_data/folder two/clip 1.MOV  |  same checksum at a new path
+     link cabbage_outside_data_0000000002.MOV -> ../added/outside_data/folder two/clip one.MOV
+$ import --check
+    Human input check passed: imported/ matches added/ (20 files).
+    Note: 19 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== D5 renamed again, ending now in small letters, .mov (expect Moved; the link is now cabbage_outside_data_0000000002.mov)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000002: added/outside_data/folder two/clip one.MOV  ->  added/outside_data/folder two/clip one.mov
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 1 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 1,Run 1
+       Moved  |  cabbage_outside_data_0000000002  |  added/outside_data/folder two/clip one.mov  |  added/outside_data/folder two/clip one.MOV  |  same checksum at a new path
+     link cabbage_outside_data_0000000002.mov -> ../added/outside_data/folder two/clip one.mov
+     link cabbage_outside_data_0000000002.MOV -> MISSING
+== D6 a copy of a file added elsewhere (expect a new identifier for the copy; the original keeps its own)
+$ import 
+    Import plan:
+      unchanged:                 20 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   0
+    Reading 1 file (0.0 GB) to record the checksums of new files ...
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 20 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 1,Run 1
+       Added  |  cabbage_outside_data_0000000008  |  added/outside_data/folder three/clip 1 copy.MOV  |    |  new file
+== D7 of the two copies, one is moved (expect the moved copy to keep its identifier: one lost, one new, same checksum)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 20 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000008: added/outside_data/folder three/clip 1 copy.MOV  ->  added/outside_data/folder four/clip 1 copy.MOV
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 1 moved; retired: 0; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 21 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 1,Run 1
+       Moved  |  cabbage_outside_data_0000000008  |  added/outside_data/folder four/clip 1 copy.MOV  |  added/outside_data/folder three/clip 1 copy.MOV  |  same checksum at a new path
+== D8 both copies moved (expect no guess: two new identifiers; the two old ones retired with the copies note)
+$ import 
+    Reading 2 files (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 19 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          2
+      new image sets:            0 (0 images)
+      retired:                   2
+        retire  cabbage_outside_data_0000000008 (added/outside_data/folder four/clip 1 copy.MOV): removed from added; its contents are at new paths, but copies make the match ambiguous, so they have new identifiers
+        retire  cabbage_outside_data_0000000001 (added/outside_data/folder one/clip 1.MOV): removed from added; its contents are at new paths, but copies make the match ambiguous, so they have new identifiers
+    Imported. New identifiers: 2 (single files: 2, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 2; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 2,Retired 2,Run 1
+       Retired  |  cabbage_outside_data_0000000008  |  added/outside_data/folder four/clip 1 copy.MOV  |    |  removed from added; its contents are at new paths, but copies make the match ambiguous, so they have new identifiers
+       Retired  |  cabbage_outside_data_0000000001  |  added/outside_data/folder one/clip 1.MOV  |    |  removed from added; its contents are at new paths, but copies make the match ambiguous, so they have new identifiers
+       Added  |  cabbage_outside_data_0000000009  |  added/outside_data/folder five/a.MOV  |    |  new file; its contents match identifiers that lost their files, but copies make the match ambiguous
+       Added  |  cabbage_outside_data_0000000010  |  added/outside_data/folder five/b.MOV  |    |  new file; its contents match identifiers that lost their files, but copies make the match ambiguous
+== D9 two files swap contents (expect both identifiers to follow their contents: two Moved)
+     cabbage_outside_data_0000000011  |  added/outside_data/folder two/x.txt
+     cabbage_outside_data_0000000012  |  added/outside_data/folder two/y.txt
+$ import 
+    Reading 2 files (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      2 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000011: added/outside_data/folder two/x.txt  ->  added/outside_data/folder two/y.txt
+        move    cabbage_outside_data_0000000012: added/outside_data/folder two/y.txt  ->  added/outside_data/folder two/x.txt
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 2 moved; retired: 0; files now imported: 23.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 2,Run 1
+       Moved  |  cabbage_outside_data_0000000011  |  added/outside_data/folder two/y.txt  |  added/outside_data/folder two/x.txt  |  same checksum at a new path
+       Moved  |  cabbage_outside_data_0000000012  |  added/outside_data/folder two/x.txt  |  added/outside_data/folder two/y.txt  |  same checksum at a new path
+     cabbage_outside_data_0000000011  |  added/outside_data/folder two/y.txt
+     cabbage_outside_data_0000000012  |  added/outside_data/folder two/x.txt
+== D10 one file moved onto another's path, y.txt over x.txt (expect y's identifier to move to x.txt; x's identifier retired: contents changed)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files with a new size or new times ...
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   1
+        move    cabbage_outside_data_0000000011: added/outside_data/folder two/y.txt  ->  added/outside_data/folder two/x.txt
+        retire  cabbage_outside_data_0000000012 (added/outside_data/folder two/x.txt): contents changed (new checksum)
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 1 moved; retired: 1; files now imported: 22.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 1,Retired 1,Run 1
+       Retired  |  cabbage_outside_data_0000000012  |  added/outside_data/folder two/x.txt  |    |  contents changed (new checksum)
+       Moved  |  cabbage_outside_data_0000000011  |  added/outside_data/folder two/x.txt  |  added/outside_data/folder two/y.txt  |  same checksum at a new path
+== D11 a file deleted (expect its identifier retired: removed from added/)
+$ import 
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   1
+        retire  cabbage_outside_data_0000000011 (added/outside_data/folder two/x.txt): removed from added
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 1; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Retired 1,Run 1
+       Retired  |  cabbage_outside_data_0000000011  |  added/outside_data/folder two/x.txt  |    |  removed from added
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    Note: 22 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== D12 every image of set B touched (expect the set kept: 3 Updated, no new set)
+$ import 
+    Reading 3 files (0.0 GB) to compare checksums of image sets with new names or times ...
+    Import plan:
+      unchanged:                 18 identifiers
+      kept, same checksum:       3 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 3 with sizes or times updated, 0 moved; retired: 0; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Run 1,Updated 3
+       Updated  |  cabbage_outside_data_0000000005_image_1  |  added/outside_data/timelapse B/frame 1.JPG  |    |  same checksum; size or times updated
+       Updated  |  cabbage_outside_data_0000000005_image_2  |  added/outside_data/timelapse B/frame 2.JPG  |    |  same checksum; size or times updated
+       Updated  |  cabbage_outside_data_0000000005_image_3  |  added/outside_data/timelapse B/frame 3.JPG  |    |  same checksum; size or times updated
+== D13 set B's folder renamed and the table updated (expect the set kept: 3 Moved, Image_Set_Sequential names the new folder)
+$ import 
+    Reading 3 files (0.0 GB) to compare checksums of image sets that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 18 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      3 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000005_image_1: added/outside_data/timelapse B/frame 1.JPG  ->  added/outside_data/timelapse B renamed/frame 1.JPG
+        move    cabbage_outside_data_0000000005_image_2: added/outside_data/timelapse B/frame 2.JPG  ->  added/outside_data/timelapse B renamed/frame 2.JPG
+        move    cabbage_outside_data_0000000005_image_3: added/outside_data/timelapse B/frame 3.JPG  ->  added/outside_data/timelapse B renamed/frame 3.JPG
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 3 moved; retired: 0; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 22 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 3,Run 1
+       Moved  |  cabbage_outside_data_0000000005_image_1  |  added/outside_data/timelapse B renamed/frame 1.JPG  |  added/outside_data/timelapse B/frame 1.JPG  |  image set moved to outside_data/timelapse B renamed; same position and checksum
+       Moved  |  cabbage_outside_data_0000000005_image_2  |  added/outside_data/timelapse B renamed/frame 2.JPG  |  added/outside_data/timelapse B/frame 2.JPG  |  image set moved to outside_data/timelapse B renamed; same position and checksum
+       Moved  |  cabbage_outside_data_0000000005_image_3  |  added/outside_data/timelapse B renamed/frame 3.JPG  |  added/outside_data/timelapse B/frame 3.JPG  |  image set moved to outside_data/timelapse B renamed; same position and checksum
+     cabbage_outside_data_0000000005_image_1  |  added/outside_data/timelapse B renamed/frame 1.JPG  |  cabbage_outside_data_0000000005 (outside_data/timelapse B renamed)
+     cabbage_outside_data_0000000005_image_2  |  added/outside_data/timelapse B renamed/frame 2.JPG  |  cabbage_outside_data_0000000005 (outside_data/timelapse B renamed)
+     cabbage_outside_data_0000000005_image_3  |  added/outside_data/timelapse B renamed/frame 3.JPG  |  cabbage_outside_data_0000000005 (outside_data/timelapse B renamed)
+== D14 set C's folder renamed but the table not updated (expect a stop: the table lists a folder that is not in added/)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv lists a folder that is not in added/: outside_data/timelapse C
+    exit 1
+   folder put back:
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    Note: 22 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== D15 a copy of set C listed as a set too (expect a new set for the copy; set C keeps its identifiers)
+$ import 
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            1 (2 images): outside_data/timelapse C copy
+      retired:                   0
+    Reading 2 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_outside_data_0000000013: 2 images from outside_data/timelapse C copy
+    Imported. New identifiers: 2 (single files: 0, image sets: 1); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 23.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 2,Run 1
+       Added  |  cabbage_outside_data_0000000013_image_1  |  added/outside_data/timelapse C copy/c1.tif  |    |  image of a new image set in outside_data/timelapse C copy
+       Added  |  cabbage_outside_data_0000000013_image_2  |  added/outside_data/timelapse C copy/c2.jpeg  |    |  image of a new image set in outside_data/timelapse C copy
+== D16 an image of set A renamed with its order kept, IMG_0011 -> IMG_0012 (expect the set kept: 1 Moved within the set)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of image sets with new names or times ...
+    Import plan:
+      unchanged:                 22 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000004_image_11: added/outside_data/timelapse A/IMG_0011.jpg  ->  added/outside_data/timelapse A/IMG_0012.jpg
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 1 moved; retired: 0; files now imported: 23.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Moved 1,Run 1
+       Moved  |  cabbage_outside_data_0000000004_image_11  |  added/outside_data/timelapse A/IMG_0012.jpg  |  added/outside_data/timelapse A/IMG_0011.jpg  |  renamed within its image set; same position and checksum
+== D17 a dry run after a rename (expect the planned move; the map unchanged)
+$ import --dry-run
+    Reading 1 file (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 22 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      1 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+        move    cabbage_outside_data_0000000002: added/outside_data/folder two/clip one.mov  ->  added/outside_data/folder two/clip two.mov
+    Dry run: nothing changed.
+    exit 0
+     map unchanged by the dry run: yes
+$ import --check
+    Human input check passed: imported/ matches added/ (23 files).
+    Note: 23 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== L1 a link deleted from imported/ (expect check to report it missing; import repairs it, with a record of the run)
+$ import --check
+    IMPORT NEEDED: imported/ does not match the map. Missing links: 1; links not in the map: 0; links pointing elsewhere: 0.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Import plan:
+      unchanged:                 23 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+      repaired 1 link in imported/ (missing, or pointing elsewhere)
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 23.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Run 1
+     link cabbage_outside_data_0000000002.mov -> ../added/outside_data/folder two/clip two.mov
+$ import --check
+    Human input check passed: imported/ matches added/ (23 files).
+    Note: 23 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== L2 a link not made by the import (expect check to report it; import stops and asks for it to be removed)
+$ import --check
+    IMPORT NEEDED: imported/ does not match the map. Missing links: 0; links not in the map: 1; links pointing elsewhere: 0.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    CRITICAL ERROR: imported/ holds links that are not in the map (not made by the import): stray_link.txt
+    CRITICAL ERROR: Unlock imported/ (chmod u+w human/input/imported), remove them, then import again.
+    exit 1
+   removed:
+$ import --check
+    Human input check passed: imported/ matches added/ (23 files).
+    Note: 23 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== L3 a link pointing elsewhere (expect check to report it; import repoints it)
+$ import --check
+    IMPORT NEEDED: imported/ does not match the map. Missing links: 0; links not in the map: 0; links pointing elsewhere: 1.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Import plan:
+      unchanged:                 23 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+      repaired 1 link in imported/ (missing, or pointing elsewhere)
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 23.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     link cabbage_outside_data_0000000002.mov -> ../added/outside_data/folder two/clip two.mov
+$ import --check
+    Human input check passed: imported/ matches added/ (23 files).
+    Note: 23 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ G. the layout and the two series
+== G1 a manifest added in cabbage_inputs/phase_01/ (expect cabbage_input_0000000001.tsv; the outside data counter untouched)
+$ import 
+    Import plan:
+      unchanged:                 23 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   0
+    Reading 1 file (0.0 GB) to record the checksums of new files ...
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 24.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 1,Run 1
+       Added  |  cabbage_input_0000000001  |  added/cabbage_inputs/phase_01/cabbage-phase_01-human_manifest_01.tsv  |    |  new file
+     cabbage_input_0000000001.tsv
+== G2 a loose file directly in added/ (expect check and import to stop, pointing to outside_data_details/)
+$ import --check
+    CRITICAL ERROR: added/ holds something other than its two folders, outside_data/ and cabbage_inputs/: notes.md
+    CRITICAL ERROR: Move data from elsewhere into added/outside_data/ and files made for CABBAGE into added/cabbage_inputs/phase_NN/;
+    CRITICAL ERROR: notes on the outside data go in human/input/outside_data_details/. Then import again.
+    exit 1
+$ import 
+    CRITICAL ERROR: added/ holds something other than its two folders, outside_data/ and cabbage_inputs/: notes.md
+    CRITICAL ERROR: Move data from elsewhere into added/outside_data/ and files made for CABBAGE into added/cabbage_inputs/phase_NN/;
+    CRITICAL ERROR: notes on the outside data go in human/input/outside_data_details/. Then import again.
+    exit 1
+== G3 another folder in added/ (expect a stop)
+$ import --check
+    CRITICAL ERROR: added/ holds something other than its two folders, outside_data/ and cabbage_inputs/: misc
+    CRITICAL ERROR: Move data from elsewhere into added/outside_data/ and files made for CABBAGE into added/cabbage_inputs/phase_NN/;
+    CRITICAL ERROR: notes on the outside data go in human/input/outside_data_details/. Then import again.
+    exit 1
+== G4 a file moved from outside_data/ to cabbage_inputs/ (expect no move across series: old identifier retired, a new cabbage_input identifier)
+$ import 
+    Reading 1 file (0.0 GB) to compare checksums of files that may have been moved or renamed ...
+    Import plan:
+      unchanged:                 23 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   1
+        retire  cabbage_outside_data_0000000002 (added/outside_data/folder two/clip two.mov): removed from added
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 1; files now imported: 24.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 23 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 1,Retired 1,Run 1
+       Retired  |  cabbage_outside_data_0000000002  |  added/outside_data/folder two/clip two.mov  |    |  removed from added
+       Added  |  cabbage_input_0000000002  |  added/cabbage_inputs/phase_02/clip two.mov  |    |  new file
+$ import --check
+    Human input check passed: imported/ matches added/ (24 files).
+    Note: 23 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== G5 an image set inside cabbage_inputs/phase_02/ (expect cabbage_input_NNNNNNNNNN_image_N identifiers)
+$ import 
+    Import plan:
+      unchanged:                 24 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            1 (2 images): cabbage_inputs/phase_02/selection
+      retired:                   0
+    Reading 2 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_input_0000000003: 2 images from cabbage_inputs/phase_02/selection
+    Imported. New identifiers: 2 (single files: 0, image sets: 1); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 26.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 24 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Added 2,Run 1
+       Added  |  cabbage_input_0000000003_image_1  |  added/cabbage_inputs/phase_02/selection/s_1.png  |    |  image of a new image set in cabbage_inputs/phase_02/selection
+       Added  |  cabbage_input_0000000003_image_2  |  added/cabbage_inputs/phase_02/selection/s_2.png  |    |  image of a new image set in cabbage_inputs/phase_02/selection
+== G6 a set folder listed without its series folder (expect a stop)
+$ import --check
+    CRITICAL ERROR: image_sets_sequential.tsv lists a folder outside added/outside_data/ and added/cabbage_inputs/: phase_02/selection
+    CRITICAL ERROR: Set folders are written relative to added/, for example outside_data/<your folder>.
+    exit 1
+   table restored:
+$ import --check
+    Human input check passed: imported/ matches added/ (26 files).
+    Note: 24 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ E. --verify
+== E1 --verify with everything intact (expect every file read; a record with one Verified line per identifier; nothing else changed)
+$ import --verify
+    Reading 26 files (0.0 GB) to verify every checksum ...
+    Import plan:
+      unchanged:                 26 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Imported. New identifiers: 0 (single files: 0, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; verified: 26; files now imported: 26.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 24 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     record import_record-STAMP.tsv: Run 1,Verified 26
+     identifiers now: 26
+== E2 a recorded checksum that no longer matches although path, size and times do (simulated corruption: the map's checksum of one file altered)
+   a normal check and import do not notice (the quick test reads no file):
+$ import --check
+    Human input check passed: imported/ matches added/ (26 files).
+    Note: 24 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+$ import 
+    Import plan:
+      unchanged:                 26 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Nothing to import: imported/ already matches added/ (26 files).
+    Locked 24 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+   --verify (expect a stop naming the file; nothing changed):
+$ import --verify
+    Reading 26 files (0.0 GB) to verify every checksum ...
+    CRITICAL ERROR: Files that no longer match their checksums, although their path, size and times are as recorded: 1 (possible corruption).
+    CRITICAL ERROR: For example: added/outside_data/timelapse A/IMG_0001.jpg (cabbage_outside_data_0000000004_image_01)
+    CRITICAL ERROR: Nothing was changed. Restore these files in added/ from your own copy of the data, then run --verify again.
+    exit 1
+     map unchanged by the stopped --verify: yes
+   map restored:
+$ import --check
+    Human input check passed: imported/ matches added/ (26 files).
+    Note: 24 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ F. other projects
+== T12 an old-format map, made by the original script, moved into the new layout (expect the new script to stop on the columns)
+    old import exit 0
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: imported/ does not match the map. Missing links: 0; links not in the map: 1; links pointing elsewhere: 0.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+$ import 
+    Created 22 missing folders: human/input/outside_data_details/, human/research_notebook/input_preparation/outside_data/, human/input/added/cabbage_inputs/phase_01/, human/research_notebook/input_preparation/cabbage_inputs/phase_01/, ...
+    Created image_sets_sequential.tsv (header only): list sequential image set folders there before importing them.
+    CRITICAL ERROR: imported/ holds links that are not in the map (not made by the import): outside_data_0000000001-sha256_b590e8104879.MOV
+    CRITICAL ERROR: Unlock imported/ (chmod u+w human/input/imported), remove them, then import again.
+    exit 1
+== T21 a fresh project with no table and an empty added/ (expect the import to create the two-column table; the check then passes)
+$ import 
+    Created 24 missing folders: human/input/added/outside_data/, human/input/imported/, human/input/outside_data_details/, human/research_notebook/input_preparation/outside_data/, ...
+    Created image_sets_sequential.tsv (header only): list sequential image set folders there before importing them.
+    Import plan:
+      unchanged:                 0 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+    Nothing to import: imported/ already matches added/ (0 files).
+    Locked 14 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+   created table header:
+     Folder_Path (a folder holding one sequential image set, relative to human/input/added/, so starting with outside_data/ or cabbage_inputs/; one folder per line; the folder holds only images, ordered by name compared character by character, so numbers in names need leading zeros, as in 0001 to 0100)
+     Additional_Image_Endings (optional: image endings this set may hold beyond .jpg, .jpeg, .png, .tif and .tiff, separated by commas, for example .heic,.dng; any letter case)
+$ import --check
+    Human input check passed: imported/ matches added/ (0 files).
+    Note: 14 folders in added/ or imported/ unlocked (writable), for example added/, added/cabbage_inputs/, added/cabbage_inputs/phase_01/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+################ K. locked folders (the harness no longer unlocks after each run)
+== K1 first import (expect import, then Locked N folders; added/, its folders and imported/ without w; sandbox made)
+$ import 
+    Created 23 missing folders: human/input/imported/, human/input/outside_data_details/, human/research_notebook/input_preparation/outside_data/, human/input/added/cabbage_inputs/phase_01/, ...
+    Import plan:
+      unchanged:                 0 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          3
+      new image sets:            3 (17 images): outside_data/timelapse A, outside_data/timelapse B, outside_data/timelapse C
+      retired:                   0
+    Reading 20 files (0.0 GB) to record the checksums of new files ...
+      kept a copy of image_sets_sequential.tsv as imported/image_sets_sequential-STAMP.tsv
+      image set cabbage_outside_data_0000000004: 12 images from outside_data/timelapse A
+      image set cabbage_outside_data_0000000005: 3 images from outside_data/timelapse B
+      image set cabbage_outside_data_0000000006: 2 images from outside_data/timelapse C
+    Imported. New identifiers: 20 (single files: 3, image sets: 3); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 20.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     dr-xr-xr-x human/input/added
+     dr-xr-xr-x human/input/added/outside_data
+     dr-xr-xr-x human/input/added/outside_data/folder one
+     dr-xr-xr-x human/input/added/cabbage_inputs/phase_01
+     dr-xr-xr-x human/input/imported
+     human/research_notebook/input_preparation/cabbage_inputs/phase_10
+   files stay writable:
+     -rw-rw-r-- human/input/added/outside_data/folder one/clip 1.MOV
+== K2 delete, rename and add in a locked folder (expect Permission denied three times)
+     rm: cannot remove 'SCRATCH/test_project_lock/human/input/added/outside_data/folder one/clip 1.MOV': Permission denied
+     mv: cannot move 'SCRATCH/test_project_lock/human/input/added/outside_data/folder two/notes.txt' to 'SCRATCH/test_project_lock/human/input/added/outside_data/folder two/n.txt': Permission denied
+code/cabbage_RUN_tools/tests/RUN-test_import_human_input.sh: line 297: SCRATCH/test_project_lock/human/input/added/outside_data/folder one/new.txt: Permission denied
+     code/cabbage_RUN_tools/tests/RUN-test_import_human_input.sh: line 298: SCRATCH/test_project_lock/human/input/added/outside_data/folder one/new.txt: Permission denied
+== K3 a link deleted in imported/ (expect Permission denied)
+     rm: cannot remove 'SCRATCH/test_project_lock/human/input/imported/cabbage_outside_data_0000000001.MOV': Permission denied
+== K4 check with everything locked (expect pass, no Note)
+$ import --check
+    Human input check passed: imported/ matches added/ (20 files).
+    exit 0
+== K5 the human unlocks one folder and adds a file; check (expect IMPORT NEEDED, exit 1)
+$ import --check
+    IMPORT NEEDED: Files in added/ that are new, or differ from the map in path, size or times: 1. The import compares their checksums.
+    IMPORT NEEDED: Added files must be imported before the workflow can run: bash code/cabbage_RUN_tools/RUN-import_human_input.sh (add --dry-run to preview).
+    exit 1
+== K6 import (expect 1 new file; folder one locked again)
+$ import 
+    Import plan:
+      unchanged:                 20 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          1
+      new image sets:            0 (0 images)
+      retired:                   0
+    Reading 1 file (0.0 GB) to record the checksums of new files ...
+    Imported. New identifiers: 1 (single files: 1, image sets: 0); kept by checksum: 0 with sizes or times updated, 0 moved; retired: 0; files now imported: 21.
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     dr-xr-xr-x human/input/added/outside_data/folder one
+     dr-xr-xr-x human/input/imported
+== K7 the human unlocks a folder and changes nothing; check (expect pass with a Note naming it)
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    Note: 1 folder in added/ or imported/ unlocked (writable), for example added/outside_data/folder two/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+== K8 import with nothing to import (expect Nothing to import, then Locked; check passes without Note)
+$ import 
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Nothing to import: imported/ already matches added/ (21 files).
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    exit 0
+== K9 a failed import: unlock folder two, add a loose file in added/ itself (expect a stop; imported/ locked; folder two still unlocked)
+$ import 
+    CRITICAL ERROR: added/ holds something other than its two folders, outside_data/ and cabbage_inputs/: loose.txt
+    CRITICAL ERROR: Move data from elsewhere into added/outside_data/ and files made for CABBAGE into added/cabbage_inputs/phase_NN/;
+    CRITICAL ERROR: notes on the outside data go in human/input/outside_data_details/. Then import again.
+    exit 1
+     drwxr-xr-x human/input/added
+     drwxr-xr-x human/input/added/outside_data/folder two
+     dr-xr-xr-x human/input/imported
+== K10 the human removes the loose file and imports (expect Nothing to import, then all locked)
+$ import 
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Nothing to import: imported/ already matches added/ (21 files).
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     dr-xr-xr-x human/input/added
+     dr-xr-xr-x human/input/added/outside_data/folder two
+     dr-xr-xr-x human/input/imported
+== K11 dry run and check change no permissions
+    Note: 1 folder in added/ or imported/ unlocked (writable), for example added/outside_data/folder two/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+     drwxr-xr-x human/input/added/outside_data/folder two
+     dr-xr-xr-x human/input/imported
+== K12 a missing phase folder under a locked cabbage_inputs/ (expect the import to recreate it and lock it)
+$ import 
+    Created 1 missing folder: human/input/added/cabbage_inputs/phase_10/
+    Import plan:
+      unchanged:                 21 identifiers
+      kept, same checksum:       0 (sizes or times updated)
+      moved, same checksum:      0 (to a new path)
+      new single files:          0
+      new image sets:            0 (0 images)
+      retired:                   0
+    Nothing to import: imported/ already matches added/ (21 files).
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     dr-xr-xr-x human/input/added/cabbage_inputs
+     dr-xr-xr-x human/input/added/cabbage_inputs/phase_10
+== K13 --verify locks too (expect verified, Locked)
+    Map: imported/human_input_identifiers.tsv   Record: imported/import_record-STAMP.tsv
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+     dr-xr-xr-x human/input/added/outside_data/folder two
+     ASSERT ok: K1: outside_data_details/ created with the structure
+     ASSERT ok: K13: added/ and imported/ locked after --verify
+################ K2. locked folders after failures, signals, symlinked folders, the record (review fixes of 2026-11-20)
+== K14 a stray link under real locks (expect the import to stop; imported/ locked again; after the link is removed, the check passes)
+$ import 
+    CRITICAL ERROR: imported/ holds links that are not in the map (not made by the import): stray_link.txt
+    CRITICAL ERROR: Unlock imported/ (chmod u+w human/input/imported), remove them, then import again.
+    exit 1
+     ASSERT ok: K14: imported/ locked after the stopped import
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    exit 0
+== K15 a failed --verify under real locks (simulated corruption in the map; expect a stop; imported/ and added/ locked; map unchanged)
+$ import --verify
+    Reading 21 files (0.0 GB) to verify every checksum ...
+    CRITICAL ERROR: Files that no longer match their checksums, although their path, size and times are as recorded: 1 (possible corruption).
+    CRITICAL ERROR: For example: added/outside_data/folder one/clip 1.MOV (cabbage_outside_data_0000000001)
+    CRITICAL ERROR: Nothing was changed. Restore these files in added/ from your own copy of the data, then run --verify again.
+    exit 1
+     ASSERT ok: K15: imported/ locked after the stopped --verify
+     ASSERT ok: K15: added/ still locked
+     ASSERT ok: K15: map unchanged by the stopped --verify
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    exit 0
+== K16 a failed import that first had to make a missing folder under a locked parent (phase_09 missing, a loose file in added/; expect a stop; cabbage_inputs/ and the new phase_09/ locked again)
+$ import 
+    Created 1 missing folder: human/input/added/cabbage_inputs/phase_09/
+    CRITICAL ERROR: added/ holds something other than its two folders, outside_data/ and cabbage_inputs/: loose.txt
+    CRITICAL ERROR: Move data from elsewhere into added/outside_data/ and files made for CABBAGE into added/cabbage_inputs/phase_NN/;
+    CRITICAL ERROR: notes on the outside data go in human/input/outside_data_details/. Then import again.
+    exit 1
+     ASSERT ok: K16: phase_09/ made again
+     ASSERT ok: K16: cabbage_inputs/ locked again after the failed import
+     ASSERT ok: K16: the new phase_09/ locked too
+     ASSERT ok: K16: imported/ locked
+    Locked 19 folders (added/ and its folders, and imported/). To change something in added/, unlock its folder (chmod u+w <folder>), then import again.
+    exit 0
+== K17 --check with only imported/ unlocked (expect pass with a Note naming imported/)
+$ import --check
+    Human input check passed: imported/ matches added/ (21 files).
+    Note: 1 folder in added/ or imported/ unlocked (writable), for example imported/. Import again to lock them: bash code/cabbage_RUN_tools/RUN-import_human_input.sh
+    exit 0
+     ASSERT ok: K17: the Note names imported/
+== K18 an import stopped by SIGHUP while it reads checksums (a named pipe in added/ makes the read wait; expect exit 129; imported/ still locked; no map change)
+    Reading 1 file (0.0 GB) to record the checksums of new files ...
+    STOPPED by signal SIGHUP; nothing in imported/ was changed.
+    exit 129
+     ASSERT ok: K18: exit code 129 (SIGHUP)
+     ASSERT ok: K18: imported/ locked
+     ASSERT ok: K18: map unchanged
+== K19 a symlinked folder in added/ (expect check and import to stop, naming it with a /)
+$ import --check
+    CRITICAL ERROR: added/ holds symlinks (to files or folders); it must hold the files and folders themselves, for example: added/outside_data/folder one link/
+    exit 1
+     ASSERT ok: K19: the stop names the symlinked folder
+== K20 the record names the tool's own SHA-256 (this scratch project is not a git repository)
+     import; started TIME; import tool at git commit unknown (tool file SHA-256 SHA, not in a git repository); image set table copy imported/image_sets_sequential-STAMP.tsv
+     ASSERT ok: K20: the Run line names the tool's SHA-256
+     ASSERT ok: K20: everything locked at the end
+== K21 a file name with a tab in added/ (expect check and import to stop, naming it; nothing imported)
+    $ import --check
+        CRITICAL ERROR: added/ holds names with a tab or a line break, which would break the map (a tab-separated table): 'added/outside_data/folder two/bad\tname.txt'
+        CRITICAL ERROR: Rename them in added/, then import again.
+     ASSERT ok: K21: the import stops on a name with a tab
+     ASSERT ok: K21: the name is not in the map
+################ end
+assertions failed: 0

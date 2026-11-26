@@ -1,0 +1,82 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: settings for CABBAGE phase 2 step 1, segment images with SAM 3 on rented GPU machines
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
+#
+# This file is in the template (code/...). Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_02-segmentation/step_01-sam3   (then the run's details are set: RUN-set_run_details.sh)
+#
+# Nothing secret goes in this file. The Hugging Face login is done by the human on each GPU machine (hf auth login), and the
+# SSH private key stays on the analysis machine (only its path is given here).
+# ============================================================================
+
+# The data of this step: the identifier of the manifest whose datasets phase 1 step 4 prepared, for example
+# cabbage_input_0000000003. The AI fills it in.
+datasets:
+  - dataset_identifier: identifier_of_the_imported_manifest_here
+
+# Written into every row of the depictions table. Letters, numbers, '_' and '.' only. The human's choice.
+experiment_identifier: SET_BEFORE_RUNNING
+
+# Which of the prepared datasets to segment: train, validation, test, none (by their data_split in the manifest), all, or a list
+# of their identifiers, for example   which_datasets: [ cabbage_outside_data_0000000004, cabbage_outside_data_0000000391 ]
+which_datasets: train
+
+# Test recordings are refused, however they are chosen above, until the human says that this run is the final test. That is an
+# approval, not a setting (Eric, 2026-11-25): the AI asks one specific question and records the answer before the run, as the
+# run's final_test approval (code/cabbage_RUN_tools/RUN-record_human_approval.sh). What is learned from the final test changes
+# nothing any more.
+
+# Which images of each dataset, within its usable part: all; evenly_spread with a number (for a test of the prompts); or listed,
+# with the image numbers (for a video, its frame numbers) of every dataset chosen above, for example images chosen for labeling:
+#   images:
+#     choose: listed
+#     listed:
+#       cabbage_outside_data_0000000004: [ 12, 340, 1001 ]
+#       cabbage_outside_data_0000000391: [ 5, 77 ]
+images:
+  choose: evenly_spread
+  number_per_dataset: 20
+
+# Segmentation with SAM 3 (github.com/facebookresearch/sam3)
+segmentation:
+  # One or more text prompts. Each prompt is run on every image, and has its own overlays and counts.
+  text_prompts:
+    - "sand dollar"
+  # SAM 3 keeps a detection when its score is above this value (SAM 3's default is 0.5).
+  confidence_threshold: 0.5
+  # The image model loads the facebook/sam3 checkpoint (sam3.pt); its code is pinned in sam3_gpu_requirements.txt.
+
+# Crops (Eric, 2026-11-25; optional): SAM 3 makes every image 1008 x 1008 pixels, so small things in large images have few pixels left.
+# For each item in this list, everything found in the whole image with the prompt "around", with at least lowest_score, is cropped from
+# the full-resolution image, and SAM 3 is asked about each crop with the item's own prompts and threshold. All finds are kept.
+# An example, for animals about 150 pixels across and their tags (remove "[]" below to use it):
+#   crops:
+#     - around: "black disc"
+#       lowest_score: 0.3
+#       smallest_size_in_pixels: 256      # the side of a crop, at least; larger for a larger find
+#       margin_in_pixels: 16              # at least this much around a find
+#       text_prompts: [ "black disc", "white triangle" ]
+#       confidence_threshold: 0.3
+crops: []
+
+# The rented GPU machines (Runpod pods with SSH over exposed TCP) are named when the run is started, since their addresses can
+# change:   bash RUN-workflow.sh root@<host>:<port> [ root@<host>:<port> ... ]   The datasets are shared out between them.
+# Sending these unpublished images to them needs the human's approval (convention 26), recorded before the run as its
+# upload_to_rented_machines approval (code/cabbage_RUN_tools/RUN-record_human_approval.sh; not a setting, Eric 2026-11-25).
+# Images are sent without their metadata (no location, camera or time). A video that holds a location is not sent.
+# Path of the SSH private key on the analysis machine (the human adds its public half to the GPU machines)
+private_key_file: ~/.ssh/cabbage_gpu_machine   # the private half of the key whose public half is on the GPU machine; set it to yours
+# Working folder on the GPU machines. /workspace is on the pod's volume and stays when the pod is stopped.
+remote_folder: /workspace/cabbage
+
+# Overlays for the human to check the masks: how many images of each dataset, evenly spread (all of them, if fewer were segmented)
+overlays:
+  number_per_dataset: 20
+  width_in_pixels: 1280
+
+# Number of processor cores Snakemake and the scripts may use on the analysis machine
+cores: 8

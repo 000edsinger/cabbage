@@ -1,0 +1,50 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: settings for CABBAGE phase 2 step 3, train a YOLO segmentation model on step 2's training set on a rented GPU machine, and evaluate it on the validation images
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh root@<host>:<port>
+# Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_02-segmentation/step_03-train_yolo   (then RUN-set_run_details.sh)
+#
+# Sending the training images to the rented machine needs the human's approval, recorded in the run folder (not here):
+#   bash code/cabbage_RUN_tools/RUN-record_human_approval.sh <run folder> upload_to_rented_machines ... (convention 44)
+# Nothing secret goes in this file. The SSH private key stays on the analysis machine (only its path is given here).
+# ============================================================================
+
+# The data of this step: the identifier of the labels table whose training set step 2 wrote (its handoff), for example
+# cabbage_input_0000000005.
+datasets:
+  - dataset_identifier: identifier_of_the_labels_table_here
+
+# YOLO (Ultralytics; AGPL-3.0 license). The version is pinned in yolo_gpu_requirements.txt.
+yolo:
+  # The model to start from (weights trained on COCO, downloaded by Ultralytics on the machine). "-seg" models draw outlines.
+  starting_model: yolo11s-seg.pt
+  # The longer side of the image as the model sees it, in pixels. The images are 2560 x 1440; tags are about 30 pixels across at
+  # full resolution, so at 1280 about 15. Larger is slower and needs more GPU memory.
+  image_size_in_pixels: 1280
+  epochs: 150
+  # Training stops early when the validation score has not improved for this many epochs.
+  patience_in_epochs: 50
+  batch_size: 8
+  seed: 0
+  # Random turning while training, up to this many degrees either way (Eric, 2026-11-25: a model must handle any direction).
+  # Images are never mirrored: a mirrored sand dollar is not a real one (flips are set to 0 in script 003).
+  turn_up_to_degrees: 180
+
+# The evaluation on the validation images (script 004): a found outline counts as right when it overlaps a labeled one of the
+# same class by at least this much (intersection over union), and when the model is at least this sure.
+evaluation:
+  overlap_needed: 0.5
+  lowest_confidence: 0.25
+
+# The rented GPU machine (a Runpod pod). Its address is given when the run is started, not here.
+private_key_file: ~/.ssh/cabbage_gpu_machine   # the private half of the key whose public half is on the GPU machine; set it to yours
+# Working folder on the machine. /root is the pod's own disk; some pods' /workspace is network storage that refuses to change a
+# file's owner, which the copying does (found on 2026-11-26).
+remote_folder: /root/cabbage
+
+# Number of processor cores the scripts may use on the analysis machine
+cores: 8

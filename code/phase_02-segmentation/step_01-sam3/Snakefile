@@ -1,0 +1,100 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 17 | Purpose: Snakemake workflow for CABBAGE phase 2 step 1 (segment images with SAM 3 on rented GPU machines); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+# 2026-11-24: rewritten for phase 1's prepared datasets.
+#
+# Order: 001 list the images -> 002 SAM 3 on the GPU machines (002 starts 003 there) -> 004 depictions and masks -> 005 overlays and counts -> 006 run log.
+# Started by RUN-workflow.sh. Paths are relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+RUN_NAME = os.path.basename( RUN_FOLDER )
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+# --- The human input must be imported and up to date (convention 42); RUN-workflow.sh checks it too ---
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+MANIFEST = str( config[ "datasets" ][ 0 ][ "dataset_identifier" ] )
+DATASETS = "output/1-output/1-" + MANIFEST + "-datasets_to_segment.tsv"
+IMAGES = "output/1-output/1-" + MANIFEST + "-images_to_segment.tsv"
+RESULTS = "output/2-output/2-" + MANIFEST + "-results"   # not an output of the rule: Snakemake would empty it before an attempt that carries on
+SUMMARY = "output/5-output/5-" + MANIFEST + "-counts_summary.tsv"
+
+
+rule all:
+    input:
+        "output/6-output/6-run_log.md"
+
+
+rule list_images_to_segment:
+    input:
+        "START_HERE-human_config.yaml"
+    output:
+        datasets = DATASETS,
+        images = IMAGES
+    shell:
+        "python3 001-python-list_images_to_segment.py --input_project_root {PROJECT_ROOT:q} --input_config {input:q} "
+        "--output_datasets {output.datasets:q} --output_images {output.images:q}"
+
+
+rule segment_on_gpu_machines:
+    input:
+        datasets = DATASETS,
+        images = IMAGES,
+        script = "003-python-segment_with_sam3.py",
+        requirements = "sam3_gpu_requirements.txt"
+    output:
+        "output/2-output/2-gpu_machine_record.txt"
+    shell:
+        "python3 002-python-segment_on_gpu_machines.py --input_project_root {PROJECT_ROOT:q} --input_config START_HERE-human_config.yaml "
+        "--input_datasets {input.datasets:q} --input_images {input.images:q} --output_folder {RESULTS:q} --output_record {output:q}"
+
+
+rule write_depictions:
+    input:
+        datasets = DATASETS,
+        images = IMAGES,
+        record = "output/2-output/2-gpu_machine_record.txt"
+    output:
+        "output/4-output/4-depictions_written.txt"
+    shell:
+        "python3 004-python-write_depictions.py --input_config START_HERE-human_config.yaml --input_datasets {input.datasets:q} --input_images {input.images:q} "
+        "--input_results {RESULTS:q} --input_manifest_identifier {MANIFEST:q} --output_folder output/4-output > {output:q} && cat {output:q}"
+
+
+rule draw_overlays_and_count:
+    input:
+        datasets = DATASETS,
+        images = IMAGES,
+        written = "output/4-output/4-depictions_written.txt"
+    output:
+        overlays = directory( "output/5-output/5-overlays" ),
+        sheets = directory( "output/5-output/5-overlay_sheets" ),
+        counts = "output/5-output/5-" + MANIFEST + "-counts.tsv",
+        summary = SUMMARY
+    threads: workflow.cores
+    shell:
+        "python3 005-python-draw_overlays_and_count.py --input_project_root {PROJECT_ROOT:q} --input_config START_HERE-human_config.yaml --input_datasets {input.datasets:q} "
+        "--input_images {input.images:q} --input_depictions_folder output/4-output --input_manifest_identifier {MANIFEST:q} --input_run_name {RUN_NAME:q} "
+        "--output_overlays {output.overlays:q} --output_sheets {output.sheets:q} --output_counts {output.counts:q} --output_summary {output.summary:q}"
+
+
+rule write_run_log:
+    input:
+        datasets = DATASETS,
+        record = "output/2-output/2-gpu_machine_record.txt",
+        written = "output/4-output/4-depictions_written.txt",
+        summary = SUMMARY
+    output:
+        log = "output/6-output/6-run_log.md",
+        environment = "output/6-output/6-environment.txt"
+    shell:
+        "python3 006-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml --input_datasets {input.datasets:q} --input_record {input.record:q} "
+        "--input_written {input.written:q} --input_summary {input.summary:q} --input_project_root {PROJECT_ROOT:q} --output_run_log {output.log:q} --output_environment {output.environment:q}"

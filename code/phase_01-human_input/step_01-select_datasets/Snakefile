@@ -1,0 +1,102 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 21 | Purpose: Snakemake workflow for CABBAGE phase 1 step 1 (select datasets); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+# 2026-11-24: for selecting datasets (was: make the manifest template; Eric).
+# 2026-11-22: import from run_identity.tsv; the import record (not the map) as input; import check again for a direct snakemake (reviews of 2026-11-21 and 2026-11-22, decided by Eric).
+#
+# Order: 001 check inputs -> 002 rows filtered from the map and expanded -> 003 selection list -> 004 what the human does next
+#        -> 005 run log.
+# Started by RUN-workflow.sh, which first checks the import and gives the run its identity. Paths are relative to the
+# run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+# --- The human input must be imported and up to date (convention 42). RUN-workflow.sh checks it before giving the run ---
+# --- its identity; this checks again for anyone running snakemake directly.                                          ---
+import subprocess
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+# --- The import this run describes: the one RUN-workflow.sh gave the run as its data (run_identity.tsv), after checking ---
+# --- that the human input is imported and up to date (CONVENTIONS.md convention 42)                                     ---
+IDENTITY_PATH = os.path.join( RUN_FOLDER, "run_identity.tsv" )
+if not os.path.exists( IDENTITY_PATH ):
+    raise WorkflowError( "run_identity.tsv is missing: start the run with bash RUN-workflow.sh, which checks the import and gives the run its identity." )
+with open( IDENTITY_PATH ) as identity_file:
+    IDENTITY_ROWS = { parts[ 0 ]: parts for parts in ( line.rstrip( "\n" ).split( "\t" ) for line in identity_file ) if len( parts ) == 3 }
+data_basis = IDENTITY_ROWS.get( "data", [ "", "", "" ] )[ 2 ]
+# data_NN-code_NN-settings_NN: names the working copy when another run on the same import left a different one (script 004)
+RUN_IDENTITY = "-".join( IDENTITY_ROWS.get( part, [ "", part + "_unknown" ] )[ 1 ] for part in ( "data", "code", "settings" ) )
+if not data_basis.startswith( "input datasets: human_input_import_" ):
+    raise WorkflowError( "run_identity.tsv does not name an import as the run's data (" + data_basis + "); this step's configuration needs data: latest_import." )
+LATEST_IMPORT = data_basis[ len( "input datasets: human_input_import_" ) : ]
+IMPORT_RECORD = os.path.join( PROJECT_ROOT, "human", "input", "imported", "import_record-" + LATEST_IMPORT + ".tsv" )
+SELECTION_LIST = "output/3-output/3-cabbage-phase_01-human_dataset_selection-import_" + LATEST_IMPORT + ".tsv"
+
+
+rule all:
+    input:
+        "output/5-output/5-run_log.md"
+
+
+# The import record is the input: it never changes once written, and a new import that changes the input gives a new
+# record and a new data number (the identity tool refuses this folder then). The map is not an input: every --verify
+# rewrites it with the same content, and Snakemake would rerun every rule for its new date (reviews of 2026-11-22).
+rule check_inputs:
+    input:
+        record = IMPORT_RECORD
+    output:
+        "output/1-output/1-input_check.tsv"
+    shell:
+        "python3 001-python-check_inputs.py --input_project_root {PROJECT_ROOT:q} --input_import {LATEST_IMPORT} --output_table {output:q}"
+
+
+rule filter_and_expand_rows_from_map:
+    input:
+        "output/1-output/1-input_check.tsv"
+    output:
+        "output/2-output/2-rows_filtered_from_map_and_expanded.tsv"
+    shell:
+        "python3 002-python-filter_and_expand_rows_from_map.py --input_project_root {PROJECT_ROOT:q} --output_table {output:q}"
+
+
+rule write_selection_list:
+    input:
+        "output/2-output/2-rows_filtered_from_map_and_expanded.tsv"
+    output:
+        SELECTION_LIST
+    shell:
+        "python3 003-python-write_selection_list.py --input_rows {input:q} --output_list {output:q}"
+
+
+rule write_for_the_human:
+    input:
+        rows = "output/2-output/2-rows_filtered_from_map_and_expanded.tsv",
+        selection = SELECTION_LIST
+    output:
+        "output/4-output/4-for_the_human.md"
+    shell:
+        "python3 004-python-write_for_the_human.py --input_project_root {PROJECT_ROOT:q} --input_rows {input.rows:q} "
+        "--input_list {input.selection:q} --input_run_identity {RUN_IDENTITY} --output_message {output:q}"
+
+
+rule write_run_log:
+    input:
+        check = "output/1-output/1-input_check.tsv",
+        selection = SELECTION_LIST,
+        message = "output/4-output/4-for_the_human.md"
+    output:
+        log = "output/5-output/5-run_log.md",
+        environment = "output/5-output/5-environment.txt"
+    shell:
+        "python3 005-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
+        "--input_check_table {input.check:q} --input_list {input.selection:q} "
+        "--input_message {input.message:q} --input_project_root {PROJECT_ROOT:q} "
+        "--output_run_log {output.log:q} --output_environment {output.environment:q}"
