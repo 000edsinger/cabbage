@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: write the run log for a CABBAGE phase 2 step 3 run: what ran, from which template, with what changes, software, the GPU machine, the training, the scores on the validation images by brightness, and points for the human to evaluate
 # Human: Eric Edsinger
+# 2026-11-30: the validation scores are no longer by brightness (Eric, 2026-11-27, framework D63).
 # Adapted from phase 2 step 2's script 003.
 
 """
@@ -8,7 +9,7 @@ CABBAGE phase 2, step 3, script 005: write the run log (always the last script o
 
 For non-programmers: this records, in one readable file, everything needed to understand and repeat this run: when it ran, which
 template it was copied from (and the git commit), which files in this run folder were changed after copying, the software here and
-on the GPU machine, the training set it read, how the training went, the scores on the validation images by brightness, and what the
+on the GPU machine, the training set it read, how the training went, the scores on the validation images, and what the
 human should look at. RUN-workflow.sh prints
 the evaluation points from this log at the end of the run. They are the log's last section (CONVENTIONS.md convention 37).
 
@@ -232,7 +233,7 @@ def main():
         '- Best model: `' + os.path.join( arguments.input_results, 'train', 'weights', 'best.pt' ) + '`',
         '- Ultralytics\' scores of the best model on the validation images: ' + ( ', '.join( '%s %.3f' % ( key, value ) for key, value in sorted( metrics.items() ) ) if metrics else 'not recorded' ),
         '',
-        '## On the validation images, by brightness (script 004; overlays in output/4-output/)',
+        '## On the validation images (script 004; overlays in output/4-output/)',
         '',
         '| ' + ' | '.join( name.split( ' (' )[ 0 ].replace( '_', ' ' ) for name in summary_head ) + ' |',
         '|' + '---|' * len( summary_head ),
@@ -244,7 +245,7 @@ def main():
         '## Evaluation points (for the human)',
         '',
         '1. The overlays of the validation images (output/4-output/): green the human, magenta the model. Misses and false finds, and where they are.',
-        '2. Precision and recall by brightness: where the model fails, and whether more labeled images of that light would help.',
+        '2. Precision and recall per class, and the overlays per image: where the model fails, and whether more human depictions of such images would help.',
         '3. The training curves (results.png beside results.csv): whether the validation scores were still improving at the end.',
         '4. Only 10 or so validation images: the scores are rough. The final test on the test recordings comes later, with the human\'s approval.',
         '5. The pod: stopped.',

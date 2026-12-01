@@ -9,6 +9,7 @@ History:
   2026-11-25  First real run (400 images). Crops added (Eric): working in tests with stand-ins.
   2026-11-26  The human's approvals (sending the images, the final test) are the run's own, in human_approvals.tsv,
               not settings (Eric, 2026-11-25).
+  2026-11-30  Brightness no longer measured (Eric, 2026-11-27, framework D63).
   2026-11-24  Rewritten for phase 1 step 4's prepared datasets. Working in tests with stand-ins for the
               GPU machines and SAM 3; not yet run on a real one, not locked in.
 ============================================================================ -->
@@ -33,7 +34,7 @@ History:
 | `001-python-list_images_to_segment.py` | here | Checks every setting and prepared file, and lists the images and frames of the usable parts. Also run by `RUN-workflow.sh` before the run gets its identity | `output/1-output/1-<manifest>-datasets_to_segment.tsv`, `1-<manifest>-images_to_segment.tsv` |
 | `002-python-segment_on_gpu_machines.py` | here | Shares the datasets out between the machines, sets up each one, sends its images and videos, starts 003 there, and brings the results back as they come | `output/2-output/2-<manifest>-results/`, `2-gpu_machine_record.txt` |
 | `003-python-segment_with_sam3.py` | GPU machines | SAM 3 on every image and prompt; one line of results per image | (brought back by 002) |
-| `004-python-write_depictions.py` | here | Checks that every image has its results; the depictions, the masks and the images (with their brightness) of every dataset | `output/4-output/4-<manifest>-<dataset>-depictions.tsv`, `...-masks.tsv`, `...-images.tsv`, `...-crops.tsv` |
+| `004-python-write_depictions.py` | here | Checks that every image has its results; the depictions, the masks and the images of every dataset | `output/4-output/4-<manifest>-<dataset>-depictions.tsv`, `...-masks.tsv`, `...-images.tsv`, `...-crops.tsv` |
 | `005-python-draw_overlays_and_count.py` | here | Overlays of a sample, one sheet per dataset and prompt (also copied to `input_preparation/cabbage_inputs/phase_02/`), and counts of every image | `output/5-output/` |
 | `006-python-write_run_log.py` | here | The run log (always the last script) | `output/6-output/` |
 
@@ -44,7 +45,7 @@ History:
 - **Test recordings are refused** (`data_split` in the manifest) until the human says that a run is the final test (Eric, 2026-11-25): the run's `final_test` approval.
 - **The human's approvals are the run's own, not settings** (Eric, 2026-11-25): sending the images (`upload_to_rented_machines`, always needed) and the final test (`final_test`). The AI asks one specific question and, once the human has answered, records the question and the answer with `bash code/cabbage_RUN_tools/RUN-record_human_approval.sh <run folder> <approval> "<given by>" "<question>" "<answer>"`, which finds both in the session's transcript. They are kept in the run's `human_approvals.tsv`, which counts toward neither the code nor the settings number; scripts 001 and 002 check them again (002 just before anything is sent), and the run log copies them in full.
 - **Videos** are sent as they are and read frame by frame on the machine; frame N is image N. No image copies of them are made.
-- **Brightness** of every image: the average of its gray values, 0 to 255, over all its pixels (Eric, 2026-11-24). Nothing is left out because of it. Beside the counts it tells an image too dark to see anything in from one in which SAM 3 missed an individual; later it may serve as a threshold.
+- **Brightness is not measured** (Eric, 2026-11-27, framework D63): users optimize their datasets outside CABBAGE, and brightness is computed later where a question needs it.
 - **Nothing found is not absence:** an image with no depiction is in the images table, with 0.
 - **The tables** are all lowercase, with no empty cell; where there is no value, a `status_` term says why (Eric, 2026-11-24).
 - **Images of more than 8 bits a value** are refused for now: how they are scaled to 8 bits changes the results, and is to be a setting.
@@ -66,7 +67,7 @@ Start with a test (`images: choose: evenly_spread`), look at the overlays, choos
 ## Evaluation points
 
 1. **Overlays:** one mask per individual, covering its whole body.
-2. **Counts:** look first at the datasets whose counts differ most from the expected number, and at the brightness of the images with fewer: too dark to see is no fault of SAM 3.
+2. **Counts:** look first at the datasets whose counts differ most from the expected number, and at their overlays: some images may be too dark to see the individuals in.
 3. **Merged or split:** two individuals in one mask, or one individual in two.
 4. **False depictions:** tags, bricks, tubing, shadows or reflections masked as individuals.
 5. **The pods:** stopped.

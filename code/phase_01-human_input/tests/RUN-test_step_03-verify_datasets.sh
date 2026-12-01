@@ -212,18 +212,6 @@ bash "${step}/step_03-verify_datasets___new-not_imported/RUN-workflow.sh" > "${b
 check "a run stops when the import is not up to date, and gets no identity" bash -c "grep -q 'not imported or not up to date' '${base}/not_imported.log' && [ ! -f '${step}/step_03-verify_datasets___new-not_imported/run_identity.tsv' ]"
 check "the driver refuses to run the template in code/" bash -c "bash '${step_code}/RUN-workflow.sh' 2>&1 | grep -q 'not a run folder in analysis'"
 
-echo "== The darkest usable brightness (2026-11-26)"
-fill_in 90 "row[ 'darkest_usable_brightness' ] = '40'"
-check_draft "${preparation}/${manifest_base}-updated_90.tsv"
-check "a brightness from 0 to 255, the same on every row, is accepted" bash -c "! grep -q 'darkest_usable_brightness' '${base}/draft.log'"
-fill_in 91 "row[ 'darkest_usable_brightness' ] = '300'"
-check_draft "${preparation}/${manifest_base}-updated_91.tsv"
-check "a brightness above 255 is a problem, with what is allowed" bash -c "grep -q 'darkest_usable_brightness' '${base}/draft.log' && grep -q '0 (black) to 255 (white)' '${base}/draft.log'"
-fill_in 92 "row[ 'darkest_usable_brightness' ] = str( 20 + position )"
-check_draft "${preparation}/${manifest_base}-updated_92.tsv"
-check "different values on different rows are a problem: it is the same for every row" bash -c "grep -q 'darkest_usable_brightness' '${base}/draft.log'"
-rm -f "${preparation}/${manifest_base}"-updated_9[012].tsv
-
 echo ""
 echo "Checks passed: ${passed}, failed: ${failed}."
 if [ "${keep_scratch}" = 1 ]; then

@@ -13,10 +13,10 @@
 # Nothing secret goes in this file. The SSH private key stays on the analysis machine (only its path is given here).
 # ============================================================================
 
-# The data of this step: the identifier of the labels table whose training set step 2 wrote (its handoff), for example
+# The data of this step: the identifier of the table of human depictions whose training set step 2 wrote (its handoff), for example
 # cabbage_input_0000000005.
 datasets:
-  - dataset_identifier: identifier_of_the_labels_table_here
+  - dataset_identifier: identifier_of_the_human_depictions_table_here
 
 # YOLO (Ultralytics; AGPL-3.0 license). The version is pinned in yolo_gpu_requirements.txt.
 yolo:
@@ -33,8 +33,13 @@ yolo:
   # Random turning while training, up to this many degrees either way (Eric, 2026-11-25: a model must handle any direction).
   # Images are never mirrored: a mirrored sand dollar is not a real one (flips are set to 0 in script 003).
   turn_up_to_degrees: 180
+  # Whether the outlines of an image are merged into one mask for training (Ultralytics' overlap_mask). Merged, "the smaller mask
+  # is overlaid on top of the larger mask" (Ultralytics' documentation), so a tag on an animal is cut out of the animal, and the
+  # model learns animals without their tags (found 2026-11-30, Eric: fix it at the source). false keeps each outline whole, as the
+  # human drew it. Ultralytics' default is true.
+  merge_overlapping_outlines: false
 
-# The evaluation on the validation images (script 004): a found outline counts as right when it overlaps a labeled one of the
+# The evaluation on the validation images (script 004): a found outline counts as right when it overlaps a human depiction of the
 # same class by at least this much (intersection over union), and when the model is at least this sure.
 evaluation:
   overlap_needed: 0.5

@@ -5,7 +5,7 @@
 # 2026-11-22: identity-named copies and further names, other tables listed, --refresh_only, the marked line for step 1's copy (reviews of 2026-11-21 and 2026-11-22, decided by Eric).
 
 """
-CABBAGE phase 1, step 2, script 009: write what the human does next
+CABBAGE phase 1, step 2, script 008: write what the human does next
 
 For non-programmers: an AI cannot be trusted to tell the human everything they need at the end
 of a step (Eric, 2026-11-21), so this script writes it, the same for every user and every AI.
@@ -41,10 +41,10 @@ and imports it.
 It follows the protocol (protocols/, section "Phase 1", step 2).
 
 Usage (normally called by the Snakefile):
-    python3 009-python-write_for_the_human.py --input_project_root ../../../.. --input_rows output/2-output/2-rows_of_the_selection.tsv \
+    python3 008-python-write_for_the_human.py --input_project_root ../../../.. --input_rows output/2-output/2-rows_of_the_selection.tsv \
         --input_template output/6-output/6-<template>.tsv --input_report output/6-output/6-template_report.md \
         --input_contact_sheets output/7-output/7-contact_sheets --input_overview output/7-output/7-overview.jpg \
-        --input_run_identity data_01-code_01-settings_01 --output_message output/9-output/9-for_the_human.md
+        --input_run_identity data_01-code_01-settings_01 --output_message output/8-output/8-for_the_human.md
     (add --refresh_only, with --output_message -, to print the message with the current versions and copy nothing)
 """
 
@@ -117,7 +117,7 @@ def worth_a_look( report_path ):
     return found
 
 
-def copy_contact_sheets( folder, base, sheets, overview, light_sheets, refresh_only ):
+def copy_contact_sheets( folder, base, sheets, overview, refresh_only ):
     """Put a copy of the sheets beside the working copy, unless there is one. Return ( folder name, note )."""
     target = os.path.join( folder, base + '-contact_sheets' )
     if os.path.isdir( target ):
@@ -129,7 +129,6 @@ def copy_contact_sheets( folder, base, sheets, overview, light_sheets, refresh_o
         shutil.rmtree( unfinished )   # left by an interrupted run of this script
     shutil.copytree( sheets, unfinished )
     shutil.copyfile( overview, os.path.join( unfinished, '0-overview.jpg' ) )
-    shutil.copytree( light_sheets, os.path.join( unfinished, 'light' ) )   # script 008's sheets by brightness (Eric, 2026-11-26)
     os.rename( unfinished, target )
     return os.path.basename( target ), 'copied there by this run'
 
@@ -142,8 +141,6 @@ def main():
     parser.add_argument( '--input_report', required = True )
     parser.add_argument( '--input_contact_sheets', required = True )
     parser.add_argument( '--input_overview', required = True )
-    parser.add_argument( '--input_light_sheets', required = True, help = "script 008's sheets by brightness" )
-    parser.add_argument( '--input_light_summary', required = True, help = "script 008's summary of the light of each dataset" )
     parser.add_argument( '--input_run_identity', required = True, help = 'data_NN-code_NN-settings_NN of this run' )
     parser.add_argument( '--output_message', required = True, help = 'the message file, or - to print it' )
     parser.add_argument( '--refresh_only', action = 'store_true', help = 'copy nothing; write the message with the current versions' )
@@ -162,7 +159,7 @@ def main():
     base, copy_note, earlier_same_import = choose_working_copy( preparation_folder, arguments.input_template, template_base,
                                                                 arguments.input_run_identity, arguments.refresh_only )
     working_copy = os.path.join( preparation_folder, base + '-updated_00.tsv' )
-    sheets_name, sheets_note = copy_contact_sheets( preparation_folder, base, arguments.input_contact_sheets, arguments.input_overview, arguments.input_light_sheets, arguments.refresh_only )
+    sheets_name, sheets_note = copy_contact_sheets( preparation_folder, base, arguments.input_contact_sheets, arguments.input_overview, arguments.refresh_only )
     versions = series( preparation_folder, base ) or [ ( 0, base + '-updated_00.tsv' ) ]
     latest_number, latest_name = versions[ -1 ]
     next_name = base + '-updated_%02d.tsv' % ( latest_number + 1 )
@@ -171,11 +168,6 @@ def main():
     other_tables = sorted( name for name in os.listdir( preparation_folder )
                            if re.match( r'.+-human_manifest_template-.+-updated_[0-9]{2,}\.tsv$', name ) and name not in this_series and name not in earlier_same_import )
 
-    with open( arguments.input_light_summary, 'r' ) as input_file:
-        input_file.readline()
-        light = [ line.rstrip( '\n' ).split( '\t' ) for line in input_file if line.strip() ]
-    measured = [ row for row in light if not row[ 3 ].startswith( 'status_' ) ]
-    light_text = ( 'Brightness from %s to %s over all datasets.' % ( min( measured, key = lambda row: float( row[ 3 ] ) )[ 3 ], max( measured, key = lambda row: float( row[ 5 ] ) )[ 5 ] ) ) if measured else ''
     lines = [
         '# Phase 1 step 2 is done: what you do next',
         '',
@@ -206,10 +198,6 @@ def main():
         '1. Look at the contact sheets (0-overview.jpg first, then one sheet per dataset):',
         '   ' + os.path.join( PREPARATION_RELATIVE, sheets_name ) + '/  (' + sheets_note + ')',
         '   They show the datasets as a viewer does, before any turn you give them.',
-        '   In its folder light/, the sheets by brightness (0-overview_by_light.jpg first, then one per dataset): images from the darkest',
-        '   to the brightest in ten steps, each as it is and brightened for the eye. ' + light_text,
-        '   Choose the darkest brightness at which you can still see the individuals, and write it in darkest_usable_brightness',
-        '   (the same on every row; empty means every image is used). Darker images are left out from phase 2 on, recorded as too dark.',
         '2. Download the manifest. Its latest version is:',
         '   ' + os.path.join( PREPARATION_RELATIVE, latest_name ) + ( '  (step 2\'s copy)' if latest_number == 0 else '  (your latest revision)' ),
         '3. Upload your version to the same folder, with the number raised by one:',

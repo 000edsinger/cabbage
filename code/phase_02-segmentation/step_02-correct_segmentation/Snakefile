@@ -1,7 +1,7 @@
-# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: Snakemake workflow for CABBAGE phase 2 step 2 (check the human's corrected labels, write the training set); runs inside a run folder in analysis/, never in the template
+# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: Snakemake workflow for CABBAGE phase 2 step 2 (check the human depictions (the human's corrected outlines), write the training set); runs inside a run folder in analysis/, never in the template
 # Human: Eric Edsinger
 #
-# Order: 001 check the labels -> 002 write the training set -> 003 run log. Started by RUN-workflow.sh.
+# Order: 001 check the human depictions -> 002 write the training set -> 003 run log. Started by RUN-workflow.sh.
 # Paths are relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
 
 import os
@@ -18,11 +18,11 @@ if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_to
                    stdout = subprocess.DEVNULL ).returncode != 0:
     raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
 
-LABELS_IDENTIFIER = str( config[ "datasets" ][ 0 ][ "dataset_identifier" ] )
-LABELS = os.path.join( PROJECT_ROOT, "human", "input", "imported", LABELS_IDENTIFIER + ".tsv" )
-IMAGES = "output/1-output/1-" + LABELS_IDENTIFIER + "-images_labeled.tsv"
-TRAINING_SET = "output/2-output/2-" + LABELS_IDENTIFIER + "-training_set"
-TABLE = "output/2-output/2-" + LABELS_IDENTIFIER + "-images.tsv"
+TABLE_IDENTIFIER = str( config[ "datasets" ][ 0 ][ "dataset_identifier" ] )
+HUMAN_DEPICTIONS = os.path.join( PROJECT_ROOT, "human", "input", "imported", TABLE_IDENTIFIER + ".tsv" )
+IMAGES = "output/1-output/1-" + TABLE_IDENTIFIER + "-images_with_human_depictions.tsv"
+TRAINING_SET = "output/2-output/2-" + TABLE_IDENTIFIER + "-training_set"
+TABLE = "output/2-output/2-" + TABLE_IDENTIFIER + "-images.tsv"
 
 
 rule all:
@@ -30,19 +30,19 @@ rule all:
         "output/3-output/3-run_log.md"
 
 
-rule check_labels:
+rule check_human_depictions:
     input:
         config = "START_HERE-human_config.yaml",
-        labels = LABELS
+        human_depictions = HUMAN_DEPICTIONS
     output:
         IMAGES
     shell:
-        "python3 001-python-check_labels.py --input_labels {input.labels:q} --input_project_root {PROJECT_ROOT:q} --input_config {input.config:q} --output_images {output:q}"
+        "python3 001-python-check_human_depictions.py --input_human_depictions {input.human_depictions:q} --input_project_root {PROJECT_ROOT:q} --input_config {input.config:q} --output_images {output:q}"
 
 
 rule write_training_set:
     input:
-        labels = LABELS,
+        human_depictions = HUMAN_DEPICTIONS,
         images = IMAGES
     output:
         folder = directory( TRAINING_SET ),
@@ -50,13 +50,13 @@ rule write_training_set:
         written = "output/2-output/2-written.txt"
     threads: workflow.cores
     shell:
-        "python3 002-python-write_training_set.py --input_project_root {PROJECT_ROOT:q} --input_config START_HERE-human_config.yaml --input_labels {input.labels:q} "
+        "python3 002-python-write_training_set.py --input_project_root {PROJECT_ROOT:q} --input_config START_HERE-human_config.yaml --input_human_depictions {input.human_depictions:q} "
         "--input_images {input.images:q} --output_folder {output.folder:q} --output_table {output.table:q} > {output.written:q} && cat {output.written:q}"
 
 
 rule write_run_log:
     input:
-        labels = LABELS,
+        human_depictions = HUMAN_DEPICTIONS,
         images = IMAGES,
         table = TABLE,
         written = "output/2-output/2-written.txt"
@@ -64,5 +64,5 @@ rule write_run_log:
         log = "output/3-output/3-run_log.md",
         environment = "output/3-output/3-environment.txt"
     shell:
-        "python3 003-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml --input_labels {input.labels:q} --input_images {input.images:q} "
+        "python3 003-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml --input_human_depictions {input.human_depictions:q} --input_images {input.images:q} "
         "--input_table {input.table:q} --input_written {input.written:q} --input_project_root {PROJECT_ROOT:q} --output_run_log {output.log:q} --output_environment {output.environment:q}"

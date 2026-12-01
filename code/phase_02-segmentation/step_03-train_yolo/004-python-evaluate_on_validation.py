@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: compare the outlines YOLO found in each validation image with the human's, per class and per image, by brightness, and draw them over the images
+# AI: Claude Code | Opus 5.5 | 2026 November 26 | Purpose: compare the outlines YOLO found in each validation image with the human's, per class and per image, and draw them over the images
 # Human: Eric Edsinger
+# 2026-11-30: no grouping by brightness (Eric, 2026-11-27, framework D63); dark overlays are brightened for the eye only.
 
 """
 CABBAGE phase 2, step 3, script 004: evaluate on the validation images
@@ -9,7 +10,7 @@ For non-programmers: for each validation image, each outline the model found (wi
 the human's outline of the same class that it overlaps most, if they overlap by at least overlap_needed (intersection over union,
 0 to 1). Paired outlines are right; a found one left over is a false find; a human one left over is a miss. Per image and class
 this gives the counts, and from them precision (of the finds, the share that are right), recall (of the human's outlines, the share
-found) and the mean overlap of the pairs. The images are grouped by brightness, in the five levels of the labeling rounds (S13).
+found) and the mean overlap of the pairs.
 Each validation image is also drawn at 1280 pixels wide: the human's outlines in green, the model's in magenta.
 
 Ultralytics' own scores (mAP) are in the run's results too; these simpler counts are for reading by light.
@@ -23,10 +24,9 @@ import argparse
 import json
 import os
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 import yaml
 
-LEVELS = ( ( 0, 30 ), ( 30, 60 ), ( 60, 90 ), ( 90, 120 ), ( 120, 256 ) )
 SCALE = 2                     # outlines are compared at half resolution: fast, and finer than the outlines are drawn
 
 
@@ -81,8 +81,8 @@ def main():
                     human.append( ( int( values[ 0 ] ), [ ( float( values[ k ] ) * width, float( values[ k + 1 ] ) * height ) for k in range( 1, len( values ), 2 ) ] ) )
         found = [ ( one[ 'class' ], one[ 'points' ], one[ 'confidence' ] ) for one in predictions[ name ][ 'found' ] if one[ 'confidence' ] >= lowest ]
         picture = Image.open( os.path.join( arguments.input_training_set, 'images', 'val', name + '.png' ) ).convert( 'RGB' )
-        brightness = float( row[ 6 ] )
-        if brightness < 60:          # for the eye only
+        brightness = ImageStat.Stat( picture.convert( 'L' ) ).mean[ 0 ]
+        if brightness < 60:          # the overlay only, for the eye; nothing measured is changed
             picture = picture.point( lambda value: min( 255, int( value * min( 8.0, 90.0 / max( brightness, 1.0 ) ) ) ) )
         drawing = ImageDraw.Draw( picture )
         for index, label in enumerate( classes ):
@@ -100,7 +100,7 @@ def main():
                     taken.add( best )
                     overlaps.append( best_value )
             right = len( overlaps )
-            rows.append( [ row[ 0 ], row[ 1 ], '%.1f' % brightness, str( next( level for level, ( low, high ) in enumerate( LEVELS, start = 1 ) if low <= brightness < high ) ), label,
+            rows.append( [ row[ 0 ], row[ 1 ], label,
                            str( len( mine ) ), str( len( theirs ) ), str( right ), str( len( theirs ) - right ), str( len( mine ) - right ), '%.3f' % ( sum( overlaps ) / right ) if right else 'status_none_paired' ] )
         for kind, points in human:
             drawing.line( points + points[ : 1 ], fill = ( 0, 255, 0 ), width = 4 )
@@ -108,19 +108,17 @@ def main():
             if len( points ) >= 2:
                 drawing.line( [ tuple( point ) for point in points ] + [ tuple( points[ 0 ] ) ], fill = ( 255, 0, 255 ), width = 3 )
         picture.resize( ( 1280, round( height * 1280 / width ) ), Image.Resampling.LANCZOS ).save( os.path.join( arguments.output_overlays, name + '.png' ) )
-    head = [ 'dataset_identifier', 'image_number (of the dataset; for a video, its frame number)', 'image_brightness (average gray value)', 'brightness_level (1 is the darkest)', 'class',
-             'outlines_by_the_human', 'outlines_found (with at least the lowest confidence)', 'right (paired)', 'false_finds', 'misses', 'mean_overlap_of_the_pairs (intersection over union)' ]
+    head = [ 'dataset_identifier', 'image_number (of the dataset; for a video, its frame number)', 'class',
+             'outlines_by_the_human (human depictions)', 'outlines_found (with at least the lowest confidence)', 'right (paired)', 'false_finds', 'misses', 'mean_overlap_of_the_pairs (intersection over union)' ]
     with open( arguments.output_per_image, 'w' ) as output_file:
         output_file.write( '\t'.join( head ) + '\n' + ''.join( '\t'.join( row ) + '\n' for row in rows ) )
-    summary = [ '\t'.join( [ 'class', 'brightness_level (1 is the darkest; all: every level)', 'images', 'outlines_by_the_human', 'outlines_found', 'right', 'precision (right of found)', 'recall (right of the human outlines)', 'mean_overlap_of_the_pairs' ] ) ]
+    summary = [ '\t'.join( [ 'class', 'images', 'outlines_by_the_human', 'outlines_found', 'right', 'precision (right of found)', 'recall (right of the human outlines)', 'mean_overlap_of_the_pairs' ] ) ]
     for label in classes:
-        for level in [ str( k ) for k in range( 1, len( LEVELS ) + 1 ) ] + [ 'all' ]:
-            group = [ row for row in rows if row[ 4 ] == label and ( level == 'all' or row[ 3 ] == level ) ]
-            if not group:
-                continue
-            human, found, right = ( sum( int( row[ k ] ) for row in group ) for k in ( 5, 6, 7 ) )
-            paired = [ ( float( row[ 10 ] ), int( row[ 7 ] ) ) for row in group if row[ 10 ] != 'status_none_paired' ]
-            summary.append( '\t'.join( [ label, level, str( len( group ) ), str( human ), str( found ), str( right ), '%.3f' % ( right / found ) if found else 'status_none_found',
+        group = [ row for row in rows if row[ 2 ] == label ]
+        if group:
+            human, found, right = ( sum( int( row[ k ] ) for row in group ) for k in ( 3, 4, 5 ) )
+            paired = [ ( float( row[ 8 ] ), int( row[ 5 ] ) ) for row in group if row[ 8 ] != 'status_none_paired' ]
+            summary.append( '\t'.join( [ label, str( len( group ) ), str( human ), str( found ), str( right ), '%.3f' % ( right / found ) if found else 'status_none_found',
                                          '%.3f' % ( right / human ) if human else 'status_none_labeled', '%.3f' % ( sum( value * count for value, count in paired ) / right ) if right else 'status_none_paired' ] ) )
     with open( arguments.output_summary, 'w' ) as output_file:
         output_file.write( '\n'.join( summary ) + '\n' )

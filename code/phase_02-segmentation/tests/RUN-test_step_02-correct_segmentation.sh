@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: light tests of CABBAGE phase 2 step 2 (the human's corrected labels, the training set) in a scratch project with a made-up handoff of phase 1
+# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: light tests of CABBAGE phase 2 step 2 (the human depictions, the training set) in a scratch project with a made-up handoff of phase 1
 # Human: Eric Edsinger
 #
 # Usage, from anywhere (writes only in a scratch folder under /tmp, removed at the end):
@@ -48,39 +48,39 @@ for name, shapes in ( ( 'a-cabbage_outside_data_0000000001_image_4', [ shape( 'a
                       ( 'b-cabbage_outside_data_0000000002_image_20', [] ) ):
     json.dump( { 'version': '3.0.0', 'shapes': shapes, 'imagePath': name + '.png', 'imageData': None, 'imageHeight': 240, 'imageWidth': 320 }, open( os.path.join( folder, name + '.json' ), 'w' ) )
 with open( os.path.join( folder, '..', 'use.tsv' ), 'w' ) as output_file:
-    output_file.write( 'dataset_identifier\timage_number\tlabel_use\ncabbage_outside_data_0000000001\t4\ttrain\ncabbage_outside_data_0000000001\t6\tvalidation\ncabbage_outside_data_0000000002\t17\ttrain\ncabbage_outside_data_0000000002\t20\ttrain\n' )
+    output_file.write( 'dataset_identifier\timage_number\timage_use\ncabbage_outside_data_0000000001\t4\ttrain\ncabbage_outside_data_0000000001\t6\tvalidation\ncabbage_outside_data_0000000002\t17\ttrain\ncabbage_outside_data_0000000002\t20\ttrain\n' )
 PYTHON
 make_table() {   # $1 = details
-    python3 "${project}/${step_code}/000-python-make_labels_table.py" --input_folders "${base}/outlines" --input_label_use "${base}/use.tsv" --labeled_by "A. Person" --output "${preparation}/cabbage-phase_02-human_labels-$1.tsv"
+    python3 "${project}/${step_code}/000-python-make_human_depictions_table.py" --input_folders "${base}/outlines" --input_image_use "${base}/use.tsv" --drawn_by "A. Person" --output "${preparation}/cabbage-phase_02-human_depictions-$1.tsv"
 }
 
-echo "== 1. The labels table and its check"
+echo "== 1. The table of human depictions and its check"
 make_table good > "${base}/table.log" 2>&1
-good="${preparation}/cabbage-phase_02-human_labels-good.tsv"
-check "the tool writes one row per outline, and one for the image with nothing in it" bash -c "[ \$( tail -n +2 '${good}' | wc -l ) = 6 ] && [ \$( grep -c status_no_labels '${good}' ) = 1 ]"
-check "the tool refuses to write over a table" bash -c "! python3 '${project}/${step_code}/000-python-make_labels_table.py' --input_folders '${base}/outlines' --input_label_use '${base}/use.tsv' --labeled_by A --output '${good}'"
-check "a good table passes the check" python3 "${project}/${step_code}/001-python-check_labels.py" --input_labels "${good}" --input_project_root "${project}"
-python3 - "${good}" "${preparation}/cabbage-phase_02-human_labels-bad.tsv" <<'PYTHON'
+good="${preparation}/cabbage-phase_02-human_depictions-good.tsv"
+check "the tool writes one row per outline, and one for the image with nothing in it" bash -c "[ \$( tail -n +2 '${good}' | wc -l ) = 6 ] && [ \$( grep -cP '\tnone\t' '${good}' ) = 1 ]"
+check "the tool refuses to write over a table" bash -c "! python3 '${project}/${step_code}/000-python-make_human_depictions_table.py' --input_folders '${base}/outlines' --input_image_use '${base}/use.tsv' --drawn_by A --output '${good}'"
+check "a good table passes the check" python3 "${project}/${step_code}/001-python-check_human_depictions.py" --input_human_depictions "${good}" --input_project_root "${project}"
+python3 - "${good}" "${preparation}/cabbage-phase_02-human_depictions-bad.tsv" <<'PYTHON'
 import sys
 lines = open( sys.argv[ 1 ] ).read().splitlines()
 bad = [ lines[ 0 ] ]
 for line in lines[ 1 : ]:
     cells = line.split( '\t' )
-    if cells[ 0 ].endswith( 'image_4_label_001' ): cells[ 4 ] = 'animal_fix'                       # a label still to fix
-    if cells[ 0 ].endswith( 'image_4_label_002' ): cells[ 6 ] = '100.00,100.00;400.00,100.00;105.00,110.00'   # outside the image
-    if cells[ 0 ].endswith( 'image_6_label_001' ): cells[ 8 ] = '640'                              # not the image's size
+    if cells[ 0 ].endswith( 'image_4_depiction_001' ): cells[ 4 ] = 'animal_fix'                       # a depiction still to fix
+    if cells[ 0 ].endswith( 'image_4_depiction_002' ): cells[ 6 ] = '100.00,100.00;400.00,100.00;105.00,110.00'   # outside the image
+    if cells[ 0 ].endswith( 'image_6_depiction_001' ): cells[ 8 ] = '640'                              # not the image's size
     bad.append( '\t'.join( cells ) )
-bad.append( '\t'.join( [ 'cabbage_outside_data_0000000003_image_5_label_001', 'cabbage_outside_data_0000000003', '5', 'train', 'animal', 'polygon', '1,1;9,1;9,9', 'x', '320', '240', 'A. Person', 'f.json' ] ) )   # a test recording
-bad.append( '\t'.join( [ 'cabbage_outside_data_0000000001_image_1_label_001', 'cabbage_outside_data_0000000001', '1', 'train', 'animal', 'polygon', '1,1;9,1;9,9', 'x', '320', '240', 'A. Person', 'g.json' ] ) )   # before the usable part
+bad.append( '\t'.join( [ 'cabbage_outside_data_0000000003_image_5_depiction_001', 'cabbage_outside_data_0000000003', '5', 'train', 'animal', 'polygon', '1,1;9,1;9,9', 'x', '320', '240', 'A. Person', 'f.json' ] ) )   # a test recording
+bad.append( '\t'.join( [ 'cabbage_outside_data_0000000001_image_1_depiction_001', 'cabbage_outside_data_0000000001', '1', 'train', 'animal', 'polygon', '1,1;9,1;9,9', 'x', '320', '240', 'A. Person', 'g.json' ] ) )   # before the usable part
 open( sys.argv[ 2 ], 'w' ).write( '\n'.join( bad ) + '\n' )
 PYTHON
-python3 "${project}/${step_code}/001-python-check_labels.py" --input_labels "${preparation}/cabbage-phase_02-human_labels-bad.tsv" --input_project_root "${project}" > "${base}/bad.log" 2>&1
-check "a bad table: every problem at once (a label to fix, outside the image, the wrong size, outside the usable part); a test recording's labels may be added" bash -c "grep -q '4 problems' '${base}/bad.log' && grep -q 'animal_fix' '${base}/bad.log' && grep -q 'reach outside' '${base}/bad.log' && grep -q '640 x 240' '${base}/bad.log' && grep -q 'outside the usable part' '${base}/bad.log' && ! grep -q 'TEST' '${base}/bad.log'"
-check "the add tool runs the check, and refuses a bad table" bash -c "cd '${project}' && ! bash code/cabbage_RUN_tools/RUN-add_human_input.sh '${preparation}/cabbage-phase_02-human_labels-bad.tsv' && [ ! -e human/input/added/cabbage_inputs/phase_02/cabbage-phase_02-human_labels-bad.tsv ]"
-rm "${preparation}/cabbage-phase_02-human_labels-bad.tsv"
+python3 "${project}/${step_code}/001-python-check_human_depictions.py" --input_human_depictions "${preparation}/cabbage-phase_02-human_depictions-bad.tsv" --input_project_root "${project}" > "${base}/bad.log" 2>&1
+check "a bad table: every problem at once (a depiction to fix, outside the image, the wrong size, outside the usable part); a test recording's human depictions may be added" bash -c "grep -q '4 problems' '${base}/bad.log' && grep -q 'animal_fix' '${base}/bad.log' && grep -q 'reach outside' '${base}/bad.log' && grep -q '640 x 240' '${base}/bad.log' && grep -q 'outside the usable part' '${base}/bad.log' && ! grep -q 'TEST' '${base}/bad.log'"
+check "the add tool runs the check, and refuses a bad table" bash -c "cd '${project}' && ! bash code/cabbage_RUN_tools/RUN-add_human_input.sh '${preparation}/cabbage-phase_02-human_depictions-bad.tsv' && [ ! -e human/input/added/cabbage_inputs/phase_02/cabbage-phase_02-human_depictions-bad.tsv ]"
+rm "${preparation}/cabbage-phase_02-human_depictions-bad.tsv"
 ( cd "${project}" && bash code/cabbage_RUN_tools/RUN-add_human_input.sh "${good}" ) > "${base}/add.log" 2>&1
 labels="$( sed -n 's/^Added and imported: .* is \(cabbage_input_[0-9]*\)$/\1/p' "${base}/add.log" )"
-check "the add tool adds and imports a good table" bash -c "grep -q 'The labels are fine' '${base}/add.log' && [ -f '${project}/human/input/imported/${labels}.tsv' ] && cmp -s '${good}' '${project}/human/input/imported/${labels}.tsv'"
+check "the add tool adds and imports a good table" bash -c "grep -q 'The human depictions are fine' '${base}/add.log' && [ -f '${project}/human/input/imported/${labels}.tsv' ] && cmp -s '${good}' '${project}/human/input/imported/${labels}.tsv'"
 
 echo "== 2. A run"
 step="${project}/analysis/phase_02-segmentation/step_02-correct_segmentation"
@@ -98,7 +98,7 @@ PYTHON
 }
 new_run wrong_class "config[ 'classes' ] = [ 'animal' ]"
 bash "${step}/step_02-correct_segmentation___new-wrong_class/RUN-workflow.sh" > "${base}/wrong_class.log" 2>&1
-check "a label that is not one of the classes is refused before the run has an identity" bash -c "grep -q 'labels are \"tag\"' '${base}/wrong_class.log' && [ ! -f '${step}/step_02-correct_segmentation___new-wrong_class/run_identity.tsv' ]"
+check "a human depiction not of one of the classes is refused before the run has an identity" bash -c "grep -q 'human depictions are of \"tag\"' '${base}/wrong_class.log' && [ ! -f '${step}/step_02-correct_segmentation___new-wrong_class/run_identity.tsv' ]"
 new_run first "pass"
 bash "${step}/step_02-correct_segmentation___new-first/RUN-workflow.sh" > "${base}/first.log" 2>&1
 first_exit=$?
@@ -107,7 +107,7 @@ set_folder="${run}/output/2-output/2-${labels}-training_set"
 check "the run succeeds" bash -c "[ ${first_exit} = 0 ] && [ -s '${run}/output/3-output/3-run_log.md' ]"
 check "training and validation images apart: 3 and 1, as PNG" bash -c "[ \$( ls '${set_folder}/images/train' | wc -l ) = 3 ] && [ \$( ls '${set_folder}/images/val' ) = cabbage_outside_data_0000000001_image_6.png ]"
 check "an outline in the YOLO form: the class, then the points as fractions of the width and height" bash -c "head -n 1 '${set_folder}/labels/train/cabbage_outside_data_0000000001_image_4.txt' | grep -qx '0 0.031250 0.041667 0.156250 0.041667 0.156250 0.208333' && grep -q '^1 ' '${set_folder}/labels/train/cabbage_outside_data_0000000001_image_4.txt'"
-check "the image with nothing in it is kept, with an empty label file" bash -c "[ -f '${set_folder}/images/train/cabbage_outside_data_0000000002_image_20.png' ] && [ ! -s '${set_folder}/labels/train/cabbage_outside_data_0000000002_image_20.txt' ]"
+check "the image with nothing in it is kept, with an empty YOLO label file" bash -c "[ -f '${set_folder}/images/train/cabbage_outside_data_0000000002_image_20.png' ] && [ ! -s '${set_folder}/labels/train/cabbage_outside_data_0000000002_image_20.txt' ]"
 check "an image is the prepared one, pixel for pixel, as shown; a frame of the turned video is as shown, 320 x 240" python3 - "${set_folder}" "${project}/analysis/phase_01-human_input/output_to_input/step_04-prepare_datasets/${manifest}/3-${manifest}-prepared_datasets" <<'PYTHON'
 import glob, sys
 from PIL import Image, ImageOps
@@ -116,12 +116,12 @@ original = ImageOps.exif_transpose( Image.open( glob.glob( sys.argv[ 2 ] + '/cab
 assert made.tobytes() == original.tobytes() and not made.info.get( 'exif' )
 assert Image.open( sys.argv[ 1 ] + '/images/train/cabbage_outside_data_0000000002_image_17.png' ).size == ( 320, 240 )
 PYTHON
-check "the table of images has the counts per class and the brightness" bash -c "awk -F'\t' '\$2==17{print \$8, \$9}' '${run}/output/2-output/2-${labels}-images.tsv' | grep -qx '2 0' && [ \$( tail -n +2 '${run}/output/2-output/2-${labels}-images.tsv' | wc -l ) = 4 ]"
+check "the table of images has the counts per class, and no brightness" bash -c "! head -n 1 '${run}/output/2-output/2-${labels}-images.tsv' | grep -q brightness && awk -F'\t' '\$2==17{print \$7, \$8}' '${run}/output/2-output/2-${labels}-images.tsv' | grep -qx '2 0' && [ \$( tail -n +2 '${run}/output/2-output/2-${labels}-images.tsv' | wc -l ) = 4 ]"
 check "the handoff has the training set, the table and the run log" bash -c "[ -d '${project}/analysis/phase_02-segmentation/output_to_input/step_02-correct_segmentation/${labels}/2-${labels}-training_set' ] && [ -e '${project}/analysis/phase_02-segmentation/output_to_input/step_02-correct_segmentation/${labels}/3-run_log.md' ]"
-check "the run log has the labels' checksum, the counts and the evaluation points, last" bash -c "grep -q 'SHA-256' '${run}/output/3-output/3-run_log.md' && grep -q '^| cabbage_outside_data_0000000002 | train | 2 | 2 | 0 |' '${run}/output/3-output/3-run_log.md' && [ \"\$( grep '^## ' '${run}/output/3-output/3-run_log.md' | tail -n 1 )\" = '## Evaluation points (for the human)' ]"
-( cat "${good}"; printf 'cabbage_outside_data_0000000003_image_5_label_001\tcabbage_outside_data_0000000003\t5\ttrain\tanimal\tpolygon\t1,1;9,1;9,9\tx\t320\t240\tA. Person\tf.json\n' ) > "${base}/with_test.tsv"
-python3 "${run}/001-python-check_labels.py" --input_labels "${base}/with_test.tsv" --input_project_root "${project}" --input_config "${run}/START_HERE-human_config.yaml" --output_images "${base}/x.tsv" > "${base}/with_test.log" 2>&1
-check "in a run, labels of a test recording are refused without the run's final_test approval" bash -c "grep -q 'TEST recordings' '${base}/with_test.log' && grep -q 'final_test' '${base}/with_test.log'"
+check "the run log has the depictions identifier, the table's checksum, the counts and the evaluation points, last" bash -c "grep -q 'depictions_human_${labels}_good' '${run}/output/3-output/3-run_log.md' && grep -q 'SHA-256' '${run}/output/3-output/3-run_log.md' && grep -q '^| cabbage_outside_data_0000000002 | train | 2 | 2 | 0 |' '${run}/output/3-output/3-run_log.md' && [ \"\$( grep '^## ' '${run}/output/3-output/3-run_log.md' | tail -n 1 )\" = '## Evaluation points (for the human)' ]"
+( cat "${good}"; printf 'cabbage_outside_data_0000000003_image_5_depiction_001\tcabbage_outside_data_0000000003\t5\ttrain\tanimal\tpolygon\t1,1;9,1;9,9\tx\t320\t240\tA. Person\tf.json\n' ) > "${base}/with_test.tsv"
+python3 "${run}/001-python-check_human_depictions.py" --input_human_depictions "${base}/with_test.tsv" --input_project_root "${project}" --input_config "${run}/START_HERE-human_config.yaml" --output_images "${base}/x.tsv" > "${base}/with_test.log" 2>&1
+check "in a run, human depictions of a test recording are refused without the run's final_test approval" bash -c "grep -q 'TEST recordings' '${base}/with_test.log' && grep -q 'final_test' '${base}/with_test.log'"
 check "a finished run is not run again" bash -c "bash '${run}/RUN-workflow.sh' | grep -q 'is not run again'"
 
 echo ""

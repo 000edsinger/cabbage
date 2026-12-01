@@ -1,36 +1,23 @@
 #!/usr/bin/env python3
-# AI: Claude Code | Opus 5.5 | 2026 November 21 | Purpose: write the run log for a CABBAGE phase 1 step 2 run: what ran, from which template, with what changes, software versions, what the template was made from, and points for the human to evaluate
+# AI: Claude Code | Opus 5.5 | 2026 November 30 | Purpose: write the run log for a CABBAGE phase 2 step 4 run: what ran, from which template, with what changes, software, the GPU machines, the model, the depictions, the counts, the final test, and points for the human to evaluate
 # Human: Eric Edsinger
-# 2026-11-24: in step 2, describe datasets, with the contact sheets (Eric).
-# 2026-11-22: working copy from 007's marked line; protocol version, environment, run tools, attempts; evaluation points last (reviews of 2026-11-21 and 2026-11-22, decided by Eric).
+# Adapted from phase 2 step 3's script 005.
 
 """
-CABBAGE phase 1, step 2, script 010: write the run log (always the last script of a step)
+CABBAGE phase 2, step 4, script 007: write the run log (always the last script of a step)
 
-For non-programmers: this records, in one readable file, everything needed to understand and
-repeat this run: when it ran, which template it was copied from (and the git commit), which
-files in this run folder were changed after copying, the software versions, the selection the
-manifest template was made from, the working copy and the contact sheets step 2 put in the human's
-input_preparation folder (all it writes outside its run folder, by design), the template's report,
-and what the human should look at. RUN-workflow.sh prints the evaluation points from this log at
-the end of the run, just before the message for the human. They are the log's last section
-(CONVENTIONS.md convention 37).
-
-It also records what is needed to repeat the run exactly (reviews of 2026-11-22): the protocol
-version the step follows (the newest protocols/current/CABBAGE_Protocol-version_*.md), the run tools'
-checksums and whether they had changes not yet committed (the identity tool decides the run's
-data), every attempt at the run (the console logs in logs/), and the whole software environment,
-written to output/10-output/10-environment.txt (conda list --explicit).
+For non-programmers: this records, in one readable file, everything needed to understand and repeat this run: when it ran, which
+template it was copied from (and the git commit), which files in this run folder were changed after copying, the software here and
+on the GPU machines, the model it applied, the images and depictions, the counts per dataset, the final test (if any), and what
+the human should look at. RUN-workflow.sh prints
+the evaluation points from this log at the end of the run. They are the log's last section (CONVENTIONS.md convention 37).
 
 Usage (normally called by the Snakefile):
-    python3 010-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml \
-        --input_check_table output/1-output/1-input_check.tsv --input_template output/6-output/6-<template>.tsv \
-        --input_report output/6-output/6-template_report.md --input_message output/9-output/9-for_the_human.md \
-        --input_sheets_table output/7-output/7-contact_sheets.tsv --input_light_summary output/8-output/8-light_summary.tsv --input_project_root ../../../.. \
-        --output_run_log output/10-output/10-run_log.md --output_environment output/10-output/10-environment.txt
+    python3 007-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml ... (see the Snakefile)
 """
 
 import argparse
+import json
 import datetime
 import glob
 import hashlib
@@ -41,7 +28,6 @@ import subprocess
 import sys
 
 import PIL
-import pillow_heif
 import yaml
 
 COPY_RECORD_NAME = 'copied_from_template.tsv'
@@ -86,7 +72,7 @@ def run_tools_state( project_root ):
 def protocol_version( project_root ):
     names = glob.glob( os.path.join( project_root, 'protocols', 'current', 'CABBAGE_Protocol-version_*.md' ) )   # the built protocol (layout of 2026-11-25)
     versions = sorted( ( tuple( int( part ) for part in re.findall( r'[0-9]+', os.path.basename( name ).split( 'version_' )[ 1 ] ) ), os.path.basename( name ) ) for name in names )
-    return ( 'version ' + '.'.join( str( part ) for part in versions[ -1 ][ 0 ] ) + ' (protocols/current/' + versions[ -1 ][ 1 ] + '), section "Phase 1", step 2' ) if versions else 'not found in protocols/current/'
+    return ( 'version ' + '.'.join( str( part ) for part in versions[ -1 ][ 0 ] ) + ' (protocols/current/' + versions[ -1 ][ 1 ] + '), section "Phase 2", step 4' ) if versions else 'not found in protocols/current/'
 
 
 def write_environment( output_path ):
@@ -103,7 +89,7 @@ def write_environment( output_path ):
         text = '# conda list --explicit was not available; pip freeze instead\n' + result.stdout
     os.makedirs( os.path.dirname( output_path ) or '.', exist_ok = True )
     with open( output_path, 'w' ) as output_file:
-        output_file.write( '# Software environment of this run (' + os.path.basename( prefix ) + '), written by 009\n' + text )
+        output_file.write( '# Software environment of this run (' + os.path.basename( prefix ) + '), written by 007\n' + text )
     return str( sum( 1 for line in text.splitlines() if line and not line.startswith( ( '#', '@' ) ) ) ) + ' packages'
 
 
@@ -145,16 +131,9 @@ def compare_with_copy( input_run_folder, files___checksums_at_copy ):
 
 
 def main():
-    parser = argparse.ArgumentParser( description = 'Write the run log for a CABBAGE phase 1 step 2 run' )
-    parser.add_argument( '--input_run_folder', required = True )
-    parser.add_argument( '--input_config', required = True )
-    parser.add_argument( '--input_check_table', required = True )
-    parser.add_argument( '--input_template', required = True )
-    parser.add_argument( '--input_report', required = True )
-    parser.add_argument( '--input_message', required = True )
-    parser.add_argument( '--input_sheets_table', required = True )
-    parser.add_argument( '--input_light_summary', required = True )
-    parser.add_argument( '--input_project_root', required = True )
+    parser = argparse.ArgumentParser( description = 'Write the run log for a CABBAGE phase 2 step 4 run' )
+    for name in ( 'run_folder', 'config', 'datasets', 'images', 'depictions_written', 'record', 'counts', 'final_test_summary', 'project_root' ):
+        parser.add_argument( '--input_' + name, required = True )
     parser.add_argument( '--output_run_log', required = True )
     parser.add_argument( '--output_environment', required = True )
     arguments = parser.parse_args()
@@ -165,20 +144,21 @@ def main():
 
     with open( arguments.input_config, 'r' ) as input_file:
         config_text = input_file.read()
-    with open( arguments.input_check_table, 'r' ) as input_file:
-        input_file.readline()
-        check_lines = [ line.rstrip( '\n' ).split( '\t', 1 ) for line in input_file if line.strip() ]
-    with open( arguments.input_template, 'r' ) as input_file:
-        number_of_columns = len( input_file.readline().split( '\t' ) )
-        number_of_rows = sum( 1 for line in input_file if line.strip() )
-    with open( arguments.input_report, 'r' ) as input_file:
-        report_lines = input_file.read().splitlines()
-    with open( arguments.input_message, 'r' ) as input_file:
-        message_lines = input_file.read().splitlines()
-    # The copy step 2 made: 008's marked line (not the latest version, which may be the human's revision)
-    working_copy = next( ( line.split( ': ', 1 )[ 1 ] for line in message_lines if line.startswith( 'Step 2\'s copy of the template: ' ) ), 'not found in the message' )
-    with open( arguments.input_sheets_table, 'r' ) as input_file:
-        number_of_sheets = sum( 1 for line in input_file if line.strip() ) - 1
+    config = yaml.safe_load( config_text )
+    def table( path ):
+        with open( path, 'r' ) as input_file:
+            head = input_file.readline().rstrip( '\n' ).split( '\t' )
+            return head, [ line.rstrip( '\n' ).split( '\t' ) for line in input_file if line.strip() ]
+    dataset_head, dataset_rows = table( arguments.input_datasets )
+    with open( arguments.input_images ) as input_file:
+        number_of_images = sum( 1 for line in input_file ) - 1
+    with open( arguments.input_depictions_written ) as input_file:
+        written = input_file.read().strip()
+    with open( arguments.input_record, 'r' ) as input_file:
+        record_text = input_file.read()
+    counts_head, counts_rows = table( arguments.input_counts )
+    test_head, test_rows = table( arguments.input_final_test_summary )
+    model_sums = [ line for line in record_text.splitlines() if re.match( r'^[0-9a-f]{64}$', line.strip() ) ]
     project_root = os.path.abspath( arguments.input_project_root )
     environment_summary = write_environment( arguments.output_environment )
     attempts = sorted( os.path.basename( path ) for path in glob.glob( os.path.join( input_run_folder, 'logs', 'RUN-workflow-*.log' ) ) )
@@ -226,11 +206,9 @@ def main():
         '',
         '- Python: ' + platform.python_version() + ' (' + sys.executable + ')',
         '- Snakemake: ' + first_line_of_command( [ 'snakemake', '--version' ] ),
-        '- ffprobe: ' + first_line_of_command( [ 'ffprobe', '-version' ] ),
         '- ffmpeg: ' + first_line_of_command( [ 'ffmpeg', '-version' ] ),
+        '- jpegtran: ' + first_line_of_command( [ 'jpegtran', '-version' ] ),
         '- Pillow: ' + PIL.__version__,
-        '- pillow-heif: ' + pillow_heif.__version__,
-        '- exiftool: ' + first_line_of_command( [ 'exiftool', '-ver' ] ),
         '- PyYAML: ' + yaml.__version__,
         '- Machine: ' + platform.node() + ', ' + platform.platform(),
         '- Whole environment: `' + arguments.output_environment + '` (' + environment_summary + ', conda list --explicit)',
@@ -243,42 +221,46 @@ def main():
         '',
         '## Input (script 001)',
         '',
+        '- Prepared datasets of manifest ' + str( config[ 'datasets' ][ 0 ][ 'dataset_identifier' ] ) + ': ' + str( len( dataset_rows ) ) + ' datasets, ' + str( number_of_images ) + ' images (`' + arguments.input_images + '`)',
+        '- Data splits: ' + ', '.join( '%s %d' % ( split, sum( row[ dataset_head.index( 'data_split (from the manifest)' ) ] == split for row in dataset_rows ) ) for split in sorted( { row[ dataset_head.index( 'data_split (from the manifest)' ) ] for row in dataset_rows } ) ),
+        '- Model: step 3\'s best model trained on ' + str( config[ 'model_trained_on' ] ) + ' by the run ' + str( config[ 'model_from_run' ] ) + ' (analysis/phase_02-segmentation/output_to_input/step_03-train_yolo/' + str( config[ 'model_trained_on' ] ) + '/), SHA-256 ' + ( model_sums[ 0 ] if model_sums else 'not recorded' ),
+        '- Human test depictions: ' + str( ( config.get( 'final_test' ) or {} ).get( 'human_test_depictions', 'none' ) ),
+        '',
+        '## GPU machines (whole record, with every package: `' + arguments.input_record + '`)',
+        '',
     ]
-    log_lines += [ '- ' + item + ': ' + value for item, value in check_lines ]
+    log_lines += [ line for line in record_text.splitlines() if line.startswith( ( '# GPU machine', '- GPU: ', '- Datasets: ', '- Time, ' ) ) ]
     log_lines += [
         '',
-        '## Output',
+        '## Depictions (scripts 003 and 004)',
         '',
-        '- Manifest template: `' + arguments.input_template + '` (' + str( number_of_rows ) + ' rows, ' + str( number_of_columns ) + ' columns; SHA-256 ' + checksum_of_file( arguments.input_template ) + ')',
-        '- Report: `' + arguments.input_report + '` (summarized below)',
-        '- Contact sheets: `output/7-output/7-contact_sheets/` (' + str( number_of_sheets ) + '), `output/7-output/7-overview.jpg`, listed in `' + arguments.input_sheets_table + '`; copied for the human beside the working copy',
-        '- The light of every image (script 008): `' + os.path.join( os.path.dirname( arguments.input_light_summary ), '8-brightness_of_every_image.tsv' ) + '`; per dataset: `' + arguments.input_light_summary + '`; sheets by brightness: `' + os.path.join( os.path.dirname( arguments.input_light_summary ), '8-light_sheets' ) + '/`, copied for the human in the contact sheets\' folder light/',
-        '- What the human does next: `' + arguments.input_message + '` (printed at the end of the run, and below)',
-        '- Working copy for the human (outside the run folder, by design; never overwritten): `' + working_copy + '`',
-        '- Software environment: `' + arguments.output_environment + '`',
-        '- Facts per image of each image set: `output/4-output/4-image_set_images/`; capture times from companion files: `output/5-output/5-image_set_capture_times/`',
+        '- ' + written,
+        '- Tables per dataset in output/4-output/: depictions, outlines (polygons, as the human depictions) and images (counts per class)',
         '',
-        '## What the human does next',
+        '## Counts per dataset (script 006; plots and overlays in output/6-output/)',
         '',
+        '| ' + ' | '.join( name.split( ' (' )[ 0 ].replace( '_', ' ' ) for name in counts_head ) + ' |',
+        '|' + '---|' * len( counts_head ),
     ]
-    log_lines += [ line.replace( '# ', '### ', 1 ) if line.startswith( '#' ) else line for line in message_lines ]
+    log_lines += [ '| ' + ' | '.join( row ) + ' |' for row in counts_rows ]
     log_lines += [
         '',
-        '## Template report',
+        '## The final test (script 005; overlays in output/5-output/)',
         '',
+        '| ' + ' | '.join( name.split( ' (' )[ 0 ].replace( '_', ' ' ) for name in test_head ) + ' |',
+        '|' + '---|' * len( test_head ),
     ]
-    log_lines += [ line.replace( '# ', '### ', 1 ) if line.startswith( '#' ) else line for line in report_lines ]
+    log_lines += [ '| ' + ' | '.join( row ) + ' |' for row in test_rows ]
     log_lines += [ '', '## Configuration used', '', '```yaml', config_text.rstrip( '\n' ), '```', '' ]
     # Last, as convention 37 asks: the evaluation points (RUN-workflow.sh prints them from here)
     log_lines += [
         '## Evaluation points (for the human)',
         '',
-        '1. Rows: every dataset you selected has one row, and the counts by kind look right (report, first lines).',
-        '2. Facts: open the template and look at a few videos and image sets you know; their sizes, times and intervals should match what you know of them.',
-        '3. Worth a look: each item in the report\'s "Worth a look" list is understood, or noted for the manifest.',
-        '4. Contact sheets: the overview and one sheet per dataset are there, and each shows the dataset you think it is.',
-        '5. The working copy: the message names the manifest to work on and the next version\'s name; any earlier manifests it lists are not this one.',
-        '6. Then the manifest: describe each dataset, with the sheets beside you, and the AI adds and imports it with your approval.',
+        '1. The plots of the counts per image (output/6-output/): steady at the number of individuals, or where they dip (night, animals touching, leaving the view) and rise (false finds).',
+        '2. The overlays of a few images of each dataset (output/6-output/): the outlines sit on the animals and tags; what is missed or found wrongly.',
+        '3. The final test (output/5-output/): precision and recall per class on the human\'s test depictions, and the overlays (green the human, magenta the model). These are the held-out numbers.',
+        '4. The test recordings are no longer held out after this run: nothing is to be tuned on them from now on.',
+        '5. The pod: stopped.',
         '',
     ]
 

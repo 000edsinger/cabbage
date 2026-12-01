@@ -1,0 +1,76 @@
+# AI: Claude Code | Opus 5.5 | 2026 December 1 | Purpose: Snakemake workflow for CABBAGE phase 5 step 1 (join the tracks of phase 4); runs inside a run folder in analysis/, never in the template
+# Human: Eric Edsinger
+#
+# Order: 001 list the tracks -> 002 join them -> 003 pictures of the joined tracks -> 004 run log.
+# Started by RUN-workflow.sh. Paths are relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
+
+import os
+import subprocess
+
+from snakemake.exceptions import WorkflowError
+
+configfile: "START_HERE-human_config.yaml"
+
+RUN_FOLDER = workflow.basedir
+PROJECT_ROOT = os.path.abspath( os.path.join( RUN_FOLDER, "..", "..", "..", ".." ) )
+
+if subprocess.run( [ "bash", os.path.join( PROJECT_ROOT, "code", "cabbage_RUN_tools", "RUN-import_human_input.sh" ), "--check" ],
+                   stdout = subprocess.DEVNULL ).returncode != 0:
+    raise WorkflowError( "The human input is not imported or not up to date (see the message above). The AI runs the import first, with the human's approval." )
+
+MANIFEST = str( config[ "datasets" ][ 0 ][ "dataset_identifier" ] )
+DEPICTIONS = os.path.join( PROJECT_ROOT, "analysis", "phase_02-segmentation", "output_to_input", "step_04-apply_yolo", MANIFEST )
+TRACKS = os.path.join( PROJECT_ROOT, "analysis", "phase_04-track_depictions", "output_to_input", "step_01-track_by_position", MANIFEST )
+DATASETS = "output/1-output/1-" + MANIFEST + "-datasets_to_join.tsv"
+IMAGES = "output/1-output/1-" + MANIFEST + "-images.tsv"
+SUMMARY = "output/2-output/2-" + MANIFEST + "-join_summary.tsv"
+
+
+rule all:
+    input:
+        "output/4-output/4-run_log.md"
+
+
+rule list_tracks:
+    input:
+        "START_HERE-human_config.yaml"
+    output:
+        datasets = DATASETS,
+        images = IMAGES
+    shell:
+        "python3 001-python-list_tracks.py --input_project_root {PROJECT_ROOT:q} --input_config {input:q} --output_datasets {output.datasets:q} --output_images {output.images:q}"
+
+
+rule join_tracks:
+    input:
+        datasets = DATASETS
+    output:
+        SUMMARY
+    shell:
+        "python3 002-python-join_tracks.py --input_config START_HERE-human_config.yaml --input_datasets {input.datasets:q} --input_tracks {TRACKS:q} "
+        "--input_depictions {DEPICTIONS:q} --input_manifest_identifier {MANIFEST:q} --output_folder output/2-output --output_summary {output:q}"
+
+
+rule draw_tracks:
+    input:
+        datasets = DATASETS,
+        images = IMAGES,
+        summary = SUMMARY
+    output:
+        directory( "output/3-output/3-" + MANIFEST + "-joined_track_pictures" )
+    shell:
+        "python3 003-python-draw_tracks.py --input_config START_HERE-human_config.yaml --input_project_root {PROJECT_ROOT:q} --input_datasets {input.datasets:q} "
+        "--input_images {input.images:q} --input_depictions {DEPICTIONS:q} --input_tracks output/2-output --input_manifest_identifier {MANIFEST:q} --output_folder {output:q}"
+
+
+rule write_run_log:
+    input:
+        datasets = DATASETS,
+        summary = SUMMARY,
+        pictures = "output/3-output/3-" + MANIFEST + "-joined_track_pictures"
+    output:
+        log = "output/4-output/4-run_log.md",
+        environment = "output/4-output/4-environment.txt"
+    shell:
+        "python3 004-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml --input_datasets {input.datasets:q} --input_summary {input.summary:q} "
+        "--input_project_root {PROJECT_ROOT:q} --output_run_log {output.log:q} --output_environment {output.environment:q}"

@@ -45,6 +45,8 @@ def main():
             problems.append( 'yolo: ' + key + ' is a whole number, 1 or more.' )
     if not whole_number( yolo.get( 'seed' ), 0 ) or not isinstance( yolo.get( 'turn_up_to_degrees' ), ( int, float ) ) or not 0 <= yolo.get( 'turn_up_to_degrees' ) <= 180:
         problems.append( 'yolo: seed is a whole number, and turn_up_to_degrees a number from 0 to 180.' )
+    if not isinstance( yolo.get( 'merge_overlapping_outlines' ), bool ):
+        problems.append( 'yolo: merge_overlapping_outlines is true or false (false keeps each outline whole, as the human drew it).' )
     for key in ( 'overlap_needed', 'lowest_confidence' ):
         if not isinstance( evaluation.get( key ), ( int, float ) ) or isinstance( evaluation.get( key ), bool ) or not 0 < evaluation[ key ] < 1:
             problems.append( 'evaluation: ' + key + ' is a number between 0 and 1.' )

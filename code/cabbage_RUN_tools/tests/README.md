@@ -40,3 +40,11 @@ bash code/cabbage_RUN_tools/tests/RUN-test_human_approval.sh          # exit 0 o
 - **What it does:** a scratch project in `/tmp/cabbage_approval_tests-XXXXXX/`, with made-up session transcripts under a scratch home folder (`make_fake_session.py` writes lines shaped like Claude Code's own: the AI's question, a tool result and a harness notice, then the human's answer). The tool is run with `HOME`, `CLAUDECODE` and `CLAUDE_CODE_SESSION_ID` set for it, so it never reads a real session. Nothing in the project is touched.
 - **The checks** (22): an answer right after its question is recorded, with where it was found; part of an answer, and a question without its bold marks, are enough; an answer never given, a yes to another question, an approval CABBAGE doesn't know, a folder that is not a run, a session whose transcript is not there, and a name with a tab are refused; `--check` refuses an approval the run doesn't have and a row changed by hand, reads the session's capture in `ai_records/sessions/` when the live transcript is gone, and stops when there is neither; an approval recorded by a person outside an AI session is recorded and checked as such; nothing is added to a finished run; and an approval changes neither the code nor the settings number of a run.
 - **The steps that rely on approvals test them too,** with the same helper: `code/phase_01-human_input/tests/RUN-test_step_04-prepare_datasets.sh` and `code/phase_02-segmentation/tests/RUN-test_step_01-sam3.sh`.
+
+## Tests of `../RUN-record_phase_signoff.sh`
+
+```bash
+bash code/cabbage_RUN_tools/tests/RUN-test_phase_signoff.sh          # exit 0 only if every check passes; --keep keeps the scratch folder
+```
+
+- **What it does** (2026-11-28): a scratch project in `/tmp/cabbage_phase_signoff_tests-XXXXXX/`, a scratch git repository with a made-up phase of two steps and a finished run of each. 14 checks: refused until every step is signed off; recorded when everything holds; refused when a template changed after the signoff, committed or not; refused when a handoff names another run; wrong use. Nothing in the project is touched.

@@ -2,6 +2,7 @@
 # AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: check that every image has its results, and write the depictions table and the masks table of every dataset
 # Human: Eric Edsinger
 # 2026-11-25: crops: where each depiction was found, and a table of the crops (Eric, 2026-11-25).
+# 2026-11-30: brightness no longer measured (Eric, 2026-11-27, framework D63).
 
 """
 CABBAGE phase 2, step 1, script 004: write the depictions and the masks
@@ -9,7 +10,7 @@ CABBAGE phase 2, step 1, script 004: write the depictions and the masks
 For non-programmers: the results came back as one line of text per image. This checks that every image that was to be segmented
 has exactly one line, of the expected size, and writes three tables per dataset: the depictions (one row per object found, framework
 section 5.4) and their masks (one row each, as COCO run-length encoding, which most tools can read). Nothing is judged or left out.
-The third has one row per image, with its brightness and its number of depictions, so that an image in which nothing was found is
+The third has one row per image, with its number of depictions, so that an image in which nothing was found is
 there too. With crops, a fourth has one row per crop, and each depiction says whether it was found in the whole image or in a crop: the
 same object is then there more than once, and the filter phase decides what to use. The tables are all lowercase and have no empty cell (Eric, 2026-11-24).
 
@@ -55,7 +56,7 @@ MASK_HEADERS = [ 'image_number (number of the image in the dataset)', 'depiction
                  'mask_run_lengths (the mask as COCO run-length encoding, compressed: column by column from the top left, starting with the pixels outside)' ]
 
 IMAGE_HEADERS = [ 'experiment_identifier (identifier of the experiment)', 'dataset_identifier (identifier of the dataset)', 'camera_number (number of the camera)', 'image_number (number of the image in the dataset; for a video, its frame number)',
-                  'image_brightness (average gray value of all its pixels, 0 is black and 255 is white)', 'number_of_depictions (of all prompts, found in the whole image)', 'number_of_crops' ]
+                  'number_of_depictions (of all prompts, found in the whole image)', 'number_of_crops' ]
 
 
 def stop( message_lines ):
@@ -124,7 +125,7 @@ def main():
             masks_file.write( '\t'.join( MASK_HEADERS ) + '\n' )
             crops_file.write( '\t'.join( CROP_HEADERS ) + '\n' )
             for number in wanted[ identifier ]:
-                images_file.write( '\t'.join( [ str( config[ 'experiment_identifier' ] ), identifier, row[ 'camera_number' ], str( number ), '%.3f' % found[ number ][ 'brightness' ], str( sum( 1 for depiction in found[ number ][ 'depictions' ] if not depiction[ 'crop' ] ) ), str( len( found[ number ][ 'crops' ] ) ) ] ) + '\n' )
+                images_file.write( '\t'.join( [ str( config[ 'experiment_identifier' ] ), identifier, row[ 'camera_number' ], str( number ), str( sum( 1 for depiction in found[ number ][ 'depictions' ] if not depiction[ 'crop' ] ) ), str( len( found[ number ][ 'crops' ] ) ) ] ) + '\n' )
                 for crop in found[ number ][ 'crops' ]:
                     crops_file.write( '\t'.join( [ str( number ), str( crop[ 'number' ] ), str( crop[ 'setting' ] ), str( crop[ 'around' ] ), str( crop[ 'left' ] ), str( crop[ 'top' ] ), str( crop[ 'size' ] ) ] ) + '\n' )
                 for depiction_number, depiction in enumerate( found[ number ][ 'depictions' ], start = 1 ):

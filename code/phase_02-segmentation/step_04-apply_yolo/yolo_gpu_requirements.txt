@@ -1,0 +1,9 @@
+# AI: Claude Code | Opus 5.5 | 2026 November 30 | Purpose: Python packages for applying YOLO on the rented GPU machine, installed by script 002 into a Python 3.12 environment made with uv
+# Human: Eric Edsinger
+# The same versions as phase 2 step 3's (the model is applied with the Ultralytics version it was trained with), and imageio-ffmpeg,
+# which brings ffmpeg for the videos (as in step 1). torch and torchvision come from the PyTorch CUDA 12.8 index (passed by script 002).
+# The exact versions installed are recorded with every run.
+torch==2.10.0
+torchvision
+ultralytics==8.4.219
+imageio-ffmpeg

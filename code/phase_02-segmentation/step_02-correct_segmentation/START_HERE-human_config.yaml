@@ -1,7 +1,7 @@
 # ============================================================================
 # START HERE: the one file the human edits for this run
 # ============================================================================
-# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: settings for CABBAGE phase 2 step 2, check the human's corrected labels and make a training set for step 3
+# AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: settings for CABBAGE phase 2 step 2, check the human depictions (the human's corrected outlines) and make a training set for step 3
 # Human: Eric Edsinger
 #
 # After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
@@ -9,18 +9,18 @@
 #   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_02-segmentation/step_02-correct_segmentation   (then RUN-set_run_details.sh)
 # ============================================================================
 
-# The data of this step: ONE imported table of labels (cabbage-phase_02-human_labels-*.tsv, added and imported with
-# RUN-add_human_input.sh), for example cabbage_input_0000000005. A later round of labels is a new table holding all labels so far.
+# The data of this step: ONE imported table of human depictions (cabbage-phase_02-human_depictions-*.tsv, added and imported with
+# RUN-add_human_input.sh), for example cabbage_input_0000000005. A later round is a new table holding all human depictions so far.
 datasets:
-  - dataset_identifier: identifier_of_the_imported_labels_table_here
+  - dataset_identifier: identifier_of_the_imported_human_depictions_table_here
 
 # The manifest whose datasets phase 1 step 4 prepared: the images are read from its prepared copies.
 prepared_by_manifest: identifier_of_the_manifest_here
 
-# The classes, in the order step 3 numbers them (0, 1, ...). Every label in the table is one of them.
+# The classes, in the order step 3 numbers them (0, 1, ...). Every human depiction in the table is of one of them, or none.
 classes: [ animal, tag ]
 
-# Labels of test recordings are refused until the human approves that this run is the final test. That approval is no setting:
+# Human depictions of test recordings are refused until the human approves that this run is the final test. That approval is no setting:
 # it is recorded in the run folder with code/cabbage_RUN_tools/RUN-record_human_approval.sh <run> final_test ... (convention 44).
 
 cores: 8

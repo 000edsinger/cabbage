@@ -1,0 +1,38 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 December 1 | Purpose: settings for CABBAGE phase 4 step 1, link the accepted depictions of phase 3 across images into tracks, by position
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
+# Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_04-track_depictions/step_01-track_by_position   (then RUN-set_run_details.sh)
+# ============================================================================
+
+# The data of this step: the identifier of the imported manifest whose depictions phase 3 filtered, for example cabbage_input_0000000006.
+datasets:
+  - dataset_identifier: identifier_of_the_imported_manifest_here
+
+# The phase 3 run whose decisions are used, which phase 3's handoff must name. The depictions themselves (positions and areas) are
+# those of phase 2 step 4 that phase 3 filtered.
+decisions_from_run: name_of_the_phase_3_run_here
+
+# The class whose accepted depictions are tracked (the individuals; tags go with them, linked in phase 3).
+individual_class: animal
+
+# Linking (Eric, 2026-12-01). In this study a sand dollar moves about a hundredth of its radius between images (median), and other
+# animals are a radius or more away (framework D65).
+linking:
+  # A depiction joins a track only if it is at most this far from the track's last position, in body radii (the radius of a circle
+  # of the depiction's area, averaged over the two).
+  farthest_link_in_radii: 0.5
+  # A track may skip this many images (its animal rejected or missed there) and still continue; after more, it ends.
+  longest_gap_in_images: 10
+  # Order: the nearest pairs are linked first (greedy); each track and each depiction is linked once per image.
+
+# For the human to look at: per dataset, the tracks as lines over the images, and the paths of the tracks drawn on one image.
+overlays:
+  width_in_pixels: 1280
+
+# Number of processor cores the scripts may use
+cores: 8

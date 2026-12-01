@@ -1,0 +1,30 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 December 1 | Purpose: settings for CABBAGE phase 5 step 2, filter the joined tracks of step 1: accept or reject each, with a reason
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
+# Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_05-filter_tracks/step_02-filter_tracks   (then RUN-set_run_details.sh)
+# ============================================================================
+
+# The data of this step: the identifier of the imported manifest whose tracks step 1 joined, for example cabbage_input_0000000006.
+datasets:
+  - dataset_identifier: identifier_of_the_imported_manifest_here
+
+# The phase 5 step 1 run whose joined tracks are filtered, which step 1's handoff must name.
+joins_from_run: name_of_the_step_1_run_here
+
+# The rules (Eric, 2026-12-01: "a great place to start"; to explore later, FUTURE.md).
+rules:
+  # A joined track with depictions in fewer images than this is rejected: track_shorter_than_allowed. Short fragments, and false finds
+  # that lasted a moment, go; 50 images are about 2.5 to 7 minutes, depending on the recording's interval.
+  shortest_track_in_images: 50
+
+# For the human to look at: per dataset, the accepted tracks as lines over the images, and their paths drawn on the middle image.
+overlays:
+  width_in_pixels: 1280
+
+# Number of processor cores the scripts may use
+cores: 8

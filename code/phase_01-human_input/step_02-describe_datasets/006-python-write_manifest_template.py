@@ -2,7 +2,6 @@
 # AI: Claude Code | Opus 5.5 | 2026 November 21 | Purpose: join the rows from the map with the facts found by scripts 003 to 005 into the phase 1 manifest template (with an Include column and the details for the human to fill in), and write a short report of what was found
 # Human: Eric Edsinger
 # 2026-11-25: data_split and individuals_set, lowercase as everything new (convention 43; Eric).
-# 2026-11-26: darkest_usable_brightness (Eric).
 # 2026-11-24: status_unknown in place of Unknown (Eric).
 # 2026-11-24: Holds_Location, whether a file holds the place it was recorded (Eric).
 # 2026-11-24: Data_Quality, the human's own assessment of each dataset (Eric).
@@ -47,7 +46,7 @@ What the human does with it:
 - Fill in the details. Each "Human Input Required:" or "Human Input Optional:" header says which step or phase first needs it, and the
   allowed values. Details a later phase needs can wait.
 - Save each revision with the number raised by one (<template name>-updated_01.tsv, -updated_02.tsv;
-  Eric, 2026-11-21; script 009 puts the -updated_00 copy in input_preparation/), and the AI adds the
+  Eric, 2026-11-21; script 008 puts the -updated_00 copy in input_preparation/), and the AI adds the
   version that is ready, under its own name, to
   human/input/added/cabbage_inputs/phase_01/ and imports it, with the human's approval.
 - Step 3 then checks it, reports every missing or invalid value at once, and shows the datasets as
@@ -133,7 +132,6 @@ FILL_IN_COLUMNS = [
     ( 'Camera_Perspective (same for every row of this setup, needed by phase 8: From_Top, From_Bottom, From_Side or From_Oblique)', 'phase 8' ),
     ( 'Camera_Axis_Angle_From_Vertical (same for every row of this setup, optional, needed by phase 8 for From_Oblique: degrees, 0 = from the top, 90 = from the side, 180 = from the bottom)', '' ),
     ( 'Reference_Viewpoint (same for every row of this setup, optional: the view that the rotations turn every dataset to, which fixes scene x and y, for example \'a researcher standing at the tank\')', '' ),   # in place of Scene_Orientation (Eric, 2026-11-24; framework D42, D43)
-    ( 'darkest_usable_brightness (same for every row of this setup, optional, used from phase 2 on: the average gray value, 0 black to 255 white, of the darkest images in which you can still see the individuals, chosen from step 2\'s sheets by brightness; darker images are left out and recorded as too dark; empty means every image is used)', '' ),   # Eric, 2026-11-26
 ]
 BOOKKEEPING_COLUMNS = ( 'Imported_File_Name', 'Modification_Time_In_Seconds', 'Change_Time_In_Seconds', 'Imported_At', 'Status', 'Status_Changed_At', 'Retired_Reason',
                         'Image_Set_Sequential', 'Image_Sets_Sequential_Table_Checksum' )   # of the map, left out of the template (Eric, 2026-11-24)

@@ -2,8 +2,7 @@
 # Human: Eric Edsinger
 #
 # Order: 001 check the selection -> 002 rows of the selection -> 003 video facts, 004 image facts -> 005 companion files
-#        -> 006 manifest template and report -> 007 contact sheets -> 008 the light of every image, and sheets by brightness
-#        -> 009 what the human does next -> 010 run log.
+#        -> 006 manifest template and report -> 007 contact sheets -> 008 what the human does next -> 009 run log.
 # Started by RUN-workflow.sh, which first checks the import and the configuration and gives the run its identity. Paths are
 # relative to the run folder; the project root is four levels up (run -> step -> phase -> analysis -> project).
 
@@ -44,7 +43,7 @@ TEMPLATE = "output/6-output/6-cabbage-phase_01-human_manifest_template-selection
 
 rule all:
     input:
-        "output/10-output/10-run_log.md"
+        "output/9-output/9-run_log.md"
 
 
 rule check_selection:
@@ -141,35 +140,19 @@ rule make_contact_sheets:
         "--input_cores {threads} --output_folder {output.sheets:q} --output_overview {output.overview:q} --output_table {output.table:q}"
 
 
-rule measure_light:
-    input:
-        TEMPLATE
-    output:
-        brightness = "output/8-output/8-brightness_of_every_image.tsv",
-        summary = "output/8-output/8-light_summary.tsv",
-        sheets = directory( "output/8-output/8-light_sheets" )
-    threads: workflow.cores
-    shell:
-        "python3 008-python-measure_light.py --input_project_root {PROJECT_ROOT:q} --input_manifest {input:q} --input_cores {threads} "
-        "--output_brightness {output.brightness:q} --output_summary {output.summary:q} --output_sheets {output.sheets:q}"
-
-
 rule write_for_the_human:
     input:
         rows = "output/2-output/2-rows_of_the_selection.tsv",
         template = TEMPLATE,
         report = "output/6-output/6-template_report.md",
         sheets = "output/7-output/7-contact_sheets",
-        overview = "output/7-output/7-overview.jpg",
-        light_sheets = "output/8-output/8-light_sheets",
-        light_summary = "output/8-output/8-light_summary.tsv"
+        overview = "output/7-output/7-overview.jpg"
     output:
-        "output/9-output/9-for_the_human.md"
+        "output/8-output/8-for_the_human.md"
     shell:
-        "python3 009-python-write_for_the_human.py --input_project_root {PROJECT_ROOT:q} --input_rows {input.rows:q} "
+        "python3 008-python-write_for_the_human.py --input_project_root {PROJECT_ROOT:q} --input_rows {input.rows:q} "
         "--input_template {input.template:q} --input_report {input.report:q} --input_contact_sheets {input.sheets:q} "
-        "--input_overview {input.overview:q} --input_light_sheets {input.light_sheets:q} --input_light_summary {input.light_summary:q} "
-        "--input_run_identity {RUN_IDENTITY} --output_message {output:q}"
+        "--input_overview {input.overview:q} --input_run_identity {RUN_IDENTITY} --output_message {output:q}"
 
 
 rule write_run_log:
@@ -177,14 +160,13 @@ rule write_run_log:
         check = "output/1-output/1-input_check.tsv",
         template = TEMPLATE,
         report = "output/6-output/6-template_report.md",
-        message = "output/9-output/9-for_the_human.md",
-        sheets_table = "output/7-output/7-contact_sheets.tsv",
-        light_summary = "output/8-output/8-light_summary.tsv"
+        message = "output/8-output/8-for_the_human.md",
+        sheets_table = "output/7-output/7-contact_sheets.tsv"
     output:
-        log = "output/10-output/10-run_log.md",
-        environment = "output/10-output/10-environment.txt"
+        log = "output/9-output/9-run_log.md",
+        environment = "output/9-output/9-environment.txt"
     shell:
-        "python3 010-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
+        "python3 009-python-write_run_log.py --input_run_folder . --input_config START_HERE-human_config.yaml "
         "--input_check_table {input.check:q} --input_template {input.template:q} --input_report {input.report:q} "
-        "--input_message {input.message:q} --input_sheets_table {input.sheets_table:q} --input_light_summary {input.light_summary:q} --input_project_root {PROJECT_ROOT:q} "
+        "--input_message {input.message:q} --input_sheets_table {input.sheets_table:q} --input_project_root {PROJECT_ROOT:q} "
         "--output_run_log {output.log:q} --output_environment {output.environment:q}"

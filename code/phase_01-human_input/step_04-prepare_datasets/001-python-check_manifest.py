@@ -2,7 +2,6 @@
 # AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: check a version of the phase 1 manifest (a draft, or the imported one) and list every problem at once, in the human's terms
 # Human: Eric Edsinger
 # 2026-11-25: data_split and individuals_set (Eric).
-# 2026-11-26: darkest_usable_brightness (Eric).
 # 2026-11-24: the status_ terms, for a cell that holds no value but says why (Eric).
 # 2026-11-24: says when a manifest is of an older series (Eric).
 # 2026-11-24: Data_Quality, the human's own assessment of each dataset (Eric).
@@ -102,7 +101,6 @@ HUMAN_COLUMNS = {
     'Camera_Perspective': ( 'phase 8', True, [ 'From_Top', 'From_Bottom', 'From_Side', 'From_Oblique' ] ),
     'Camera_Axis_Angle_From_Vertical': ( '', True, 'angle from 0 to 180' ),
     'Reference_Viewpoint': ( '', True, None ),
-    'darkest_usable_brightness': ( '', True, 'brightness from 0 to 255' ),
 }
 # A cell that holds no value but says why (Eric, 2026-11-24). Not for the columns phase 1 itself needs or uses.
 STATUS_TERMS = [ 'status_not_applicable', 'status_to_be_determined', 'status_not_determinable', 'status_missing', 'status_unknown' ]
@@ -115,7 +113,6 @@ ALLOWED_TEXT = {
     'whole number from 1': 'a whole number, 1 or more',
     'number above 0': 'a number above 0, without a unit',
     'angle from 0 to 180': 'degrees, 0 to 180',
-    'brightness from 0 to 255': 'an average gray value, a number from 0 (black) to 255 (white)',
     'name of a set of individuals': 'individuals_set_ and a name of your choice, in lowercase letters, numbers and underscores, for example individuals_set_smith_1',
 }
 NUMBER = r'[0-9]+(?:\.[0-9]+)?'
@@ -250,8 +247,6 @@ def value_is_allowed( value, allowed ):
         return re.fullmatch( '[0-9]+', value ) is not None and int( value ) >= int( allowed[ -1 ] )
     if allowed == 'number above 0':
         return re.fullmatch( NUMBER, value ) is not None and float( value ) > 0
-    if allowed == 'brightness from 0 to 255':
-        return re.fullmatch( NUMBER, value ) is not None and float( value ) <= 255
     return re.fullmatch( NUMBER, value ) is not None and float( value ) <= 180   # angle from 0 to 180
 
 

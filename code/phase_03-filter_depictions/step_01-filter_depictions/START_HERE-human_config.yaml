@@ -1,0 +1,51 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 November 30 | Purpose: settings for CABBAGE phase 3 step 1, filter the depictions of phase 2 step 4: accept or reject each, with a reason, give each accepted animal its content type, and link each tag to the animal it lies in
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh
+# Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_03-filter_depictions/step_01-filter_depictions   (then RUN-set_run_details.sh)
+# ============================================================================
+
+# The data of this step: the identifier of the imported manifest whose depictions phase 2 step 4 wrote (its handoff), for example
+# cabbage_input_0000000006.
+datasets:
+  - dataset_identifier: identifier_of_the_imported_manifest_here
+
+# The phase 2 step 4 run that wrote the depictions, which step 4's handoff must name. Naming it makes other depictions a new setting,
+# so the run's identity shows which depictions it filtered.
+depictions_from_run: name_of_the_step_4_run_here
+
+# The classes of the depictions: which class is the individual, and which is the tag on it.
+individual_class: animal
+tag_class: tag
+
+# The rules (Eric, 2026-11-30 and 2026-12-01, a first form: "might be too liberal but lets see"). Areas are compared with the median area of the
+# individual class in the same recording, so that no pixel scale is needed and recordings of other sizes are handled alike.
+rules:
+  # An individual's depiction smaller than this share of the median, or larger than the largest share, is rejected (size_outside_allowed_range).
+  smallest_share_of_median_area: 0.25
+  largest_share_of_median_area: 3.0
+  # An accepted depiction larger than this share of the median is a group (touching individuals drawn as one); a trial value.
+  group_above_share_of_median_area: 1.6
+  # An individual has one tag at most: a depiction of one individual that holds more tags is rejected (more_than_one_tag). A group
+  # may hold several. A tag belongs to the depiction its center lies inside (Eric, 2026-11-30); a tag inside none is rejected
+  # (not_on_an_individual), and a tag inside a rejected depiction too (on_a_rejected_depiction).
+  most_tags_on_an_individual: 1
+  # Exactly one tag (Eric, 2026-12-01: "we will be filtering for sand dollars with single tags", for high-quality data for the pose
+  # tools): a depiction of one individual holding fewer tags than this is rejected (no_tag). 0 keeps individuals without a tag.
+  fewest_tags_on_an_individual: 1
+  # Whether a group (touching individuals drawn as one) is kept (accepted, content type group) or rejected (group_of_individuals)
+  # (Eric, 2026-12-01: rejected, for the pose tools).
+  keep_groups: false
+
+# For the human to look at: per dataset, a plot of the accepted individuals, groups and tags per image, and overlays of a few images
+# evenly spread over each dataset, coloured by decision.
+overlays:
+  number_per_dataset: 6
+  width_in_pixels: 1280
+
+# Number of processor cores the scripts may use
+cores: 8

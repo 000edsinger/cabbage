@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AI: Claude Code | Opus 5.5 | 2026 November 17, adapted for phase 2 step 2 (the human's corrected labels) on 2026 November 25 | Purpose: the one driver for a CABBAGE step run: check the import, give the run its identity, run its Snakemake workflow inside this run folder, build the handoff, and print the evaluation points
+# AI: Claude Code | Opus 5.5 | 2026 November 17, adapted for phase 2 step 2 (the human depictions, called labels until 2026-11-30) on 2026 November 25 | Purpose: the one driver for a CABBAGE step run: check the import, give the run its identity, run its Snakemake workflow inside this run folder, build the handoff, and print the evaluation points
 # Its handoff (output_to_input/) is what phase 2's step 3 reads.
 # Human: Eric Edsinger
 # 2026-11-22: import check before the identity; exact guard; a finished run is not run again; --rerun-incomplete; evaluation points (reviews of 2026-11-21 and 2026-11-22, decided by Eric).
@@ -63,8 +63,8 @@ fi
 
 # --- Every setting and input is checked before the run gets an identity, in a scratch folder (the run checks again) ---
 scratch="$( mktemp -d )"
-labels_identifier="$( python3 -c "import yaml; print( yaml.safe_load( open( 'START_HERE-human_config.yaml' ) )[ 'datasets' ][ 0 ][ 'dataset_identifier' ] )" )"
-if ! python3 001-python-check_labels.py --input_labels "${project_folder}/human/input/imported/${labels_identifier}.tsv" --input_project_root "${project_folder}" --input_config START_HERE-human_config.yaml --output_images "${scratch}/images.tsv"; then
+table_identifier="$( python3 -c "import yaml; print( yaml.safe_load( open( 'START_HERE-human_config.yaml' ) )[ 'datasets' ][ 0 ][ 'dataset_identifier' ] )" )"
+if ! python3 001-python-check_human_depictions.py --input_human_depictions "${project_folder}/human/input/imported/${table_identifier}.tsv" --input_project_root "${project_folder}" --input_config START_HERE-human_config.yaml --output_images "${scratch}/images.tsv"; then
     rm -rf "${scratch}"
     echo "FAILED: nothing was run."
     exit 1

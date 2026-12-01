@@ -185,18 +185,18 @@ check "one still and one movie with the same identifier are paired; ambiguous on
 check "the script stops when exiftool fails or leaves out a file" grep -q "failure ok" "${base}/pairing.log"
 
 echo "== 7. Script 006: the template"
-check "69 columns" bash -c "head -1 '${template}' | awk -F'\t' '{exit !(NF==69)}'"
+check "68 columns" bash -c "head -1 '${template}' | awk -F'\t' '{exit !(NF==68)}'"
 check "the map's bookkeeping columns are left out" bash -c "! head -1 '${template}' | grep -q 'Modification_Time_In_Seconds\|Retired_Reason\|Imported_File_Name\|Status_Changed_At\|Imported_At'"
 check "the columns CABBAGE needs are there" bash -c "for name in Kind Identifier Checksum Imported_Path Size_In_Bytes Number_Of_Images_In_Set; do head -1 '${template}' | tr '\t' '\n' | grep -q \"^\$name (\" || exit 1; done"
 check "no header holds a double quote (a spreadsheet would add quotes)" bash -c "! head -1 '${template}' | grep -q '\"'"
 check "the first columns are Added_File_Name, Added_Path, then Include" bash -c "head -1 '${template}' | cut -f1-3 | grep -q '^Added_File_Name (.*'\$'\t''Added_Path (.*'\$'\t''Human Input Required: Include ('"
 check "Include is Yes on every row" bash -c "[ \$( awk -F'\t' 'NR>1 && \$3!=\"Yes\"' '${template}' | wc -l ) = 0 ]"
-check "the human's columns come after the path, headed Human Input Required: (12) or Human Input Optional: (21), then the map and the facts" python3 -c "
+check "the human's columns come after the path, headed Human Input Required: (12) or Human Input Optional: (20), then the map and the facts" python3 -c "
 import sys
 headers = open('${template}').readline().rstrip('\\n').split('\\t')
 human = [ position for position, header in enumerate( headers ) if header.startswith( ( 'Human Input Required: ', 'Human Input Optional: ' ) ) ]
 optional = [ header for header in headers if header.startswith( 'Human Input Optional: ' ) ]
-sys.exit( 0 if human == list( range( 2, 2 + len( human ) ) ) and len( human ) == 33 and len( optional ) == 21 and headers[ 2 + len( human ) ].startswith( 'Kind (' )
+sys.exit( 0 if human == list( range( 2, 2 + len( human ) ) ) and len( human ) == 32 and len( optional ) == 20 and headers[ 2 + len( human ) ].startswith( 'Kind (' )
           and headers[ 2 ].startswith( 'Human Input Required: Include (' ) and not any( 'optional' in header for header in optional ) and not any( 'TO FILL IN' in header for header in headers ) else 1 )"
 check "a set with companion files gets its interval from the capture times" contains "$( column_value "${template}" Interval_Evidence Identifier "${sky}" )" "capture times in the companion files"
 check "a set without them gets its interval from the EXIF times" contains "$( column_value "${template}" Interval_Evidence Identifier "${set_identifier}" )" "EXIF times"
@@ -247,7 +247,7 @@ bash "${waiting}/RUN-workflow.sh" > "${base}/run.log" 2>&1
 run_exit=$?
 run_folder="${step}/step_02-describe_datasets___data_01-code_01-settings_01-test_data"
 output="${run_folder}/output"
-check "the run succeeds, and is named by its identity" bash -c "[ ${run_exit} = 0 ] && [ -s '${output}/10-output/10-run_log.md' ]"
+check "the run succeeds, and is named by its identity" bash -c "[ ${run_exit} = 0 ] && [ -s '${output}/9-output/9-run_log.md' ]"
 check "its data is the selection" grep -q "input datasets: ${selection}$" "${run_folder}/run_identity.tsv"
 template="${output}/6-output/6-cabbage-phase_01-human_manifest_template-selection_${selection}.tsv"
 check "the template is named by the selection's identifier" test -s "${template}"
@@ -257,59 +257,20 @@ check "its facts are the same as script by script" equals "$( column_value "${te
 check "one contact sheet per dataset, and the overview" bash -c "[ \$( ls '${output}/7-output/7-contact_sheets' | wc -l ) = ${number} ] && [ -s '${output}/7-output/7-overview.jpg' ]"
 check "the sheets show the datasets as a viewer does (no turn yet)" bash -c "[ -z \"\$( tail -n +2 '${output}/7-output/7-contact_sheets.tsv' | cut -f7 | tr -d '\n' )\" ]"
 
-echo "== 9. Scripts 008 and 009: the light, the message, the working copy and the sheets"
-message="${output}/9-output/9-for_the_human.md"
+echo "== 9. Script 008: the message, the working copy and the sheets"
+message="${output}/8-output/8-for_the_human.md"
 template_base="$( basename "${template}" | sed 's/^6-//; s/\.tsv$//' )"
 working="${preparation}/${template_base}-updated_00.tsv"
 sheets="${preparation}/${template_base}-contact_sheets"
 check "the working copy -updated_00 is in input_preparation" cmp -s "${working}" "${template}"
-check "the contact sheets and the overview are beside it" bash -c "[ \$( ls '${sheets}' | wc -l ) = $(( number + 2 )) ] && cmp -s '${sheets}/0-overview.jpg' '${output}/7-output/7-overview.jpg'"
+check "the contact sheets and the overview are beside it" bash -c "[ \$( ls '${sheets}' | wc -l ) = $(( number + 1 )) ] && cmp -s '${sheets}/0-overview.jpg' '${output}/7-output/7-overview.jpg'"
 check "the run's last output is the message, after the evaluation points" bash -c "tail -n 40 '${base}/run.log' | grep -q 'What you do' && [ \$( grep -n '^## Evaluation points' '${base}/run.log' | head -1 | cut -d: -f1 ) -lt \$( grep -n 'What you do' '${base}/run.log' | tail -1 | cut -d: -f1 ) ]"
 check "the message names the sheets, the manifest and the next version" bash -c "grep -q -- '-contact_sheets/  (copied there by this run)' '${message}' && grep -q -- '-updated_00.tsv  (step 2' '${message}' && grep -q -- '-updated_01.tsv' '${message}'"
-check "the light of every image is measured: one row per image of every selected dataset, with its brightness and contrast" python3 - "${output}" "${template}" <<'PYTHON'
-import sys
-output, template = sys.argv[ 1 : ]
-lines = [ line.rstrip( '\n' ).split( '\t' ) for line in open( output + '/8-output/8-brightness_of_every_image.tsv' ) ][ 1 : ]
-assert lines and all( len( line ) == 4 for line in lines )
-assert all( 0 <= float( line[ 2 ] ) <= 255 for line in lines if not line[ 2 ].startswith( 'status_' ) )
-summary = [ line.rstrip( '\n' ).split( '\t' ) for line in open( output + '/8-output/8-light_summary.tsv' ) ][ 1 : ]
-rows = [ line for line in open( template ) ][ 1 : ]
-assert len( summary ) == len( rows ), ( len( summary ), len( rows ) )
-assert sum( int( line[ 2 ] ) for line in summary ) == len( lines )
-PYTHON
-check "a measured brightness is the full image's average gray value, to within 1.5, for images and video frames of uneven light" python3 - "${run_folder}" "${base}" <<'PYTHON'
-import importlib.util, os, random, subprocess, sys
-from PIL import Image, ImageDraw, ImageStat
-run_folder, base = sys.argv[ 1 : ]
-specification = importlib.util.spec_from_file_location( 'light', os.path.join( run_folder, '008-python-measure_light.py' ) )
-light = importlib.util.module_from_spec( specification ); specification.loader.exec_module( light )
-chance, folder, frames = random.Random( 1 ), os.path.join( base, 'light_check' ), []
-os.makedirs( folder, exist_ok = True )
-for number in range( 6 ):        # dark to bright, with bright and dark spots, as a scene at dusk
-    image = Image.new( 'RGB', ( 1280, 720 ), ( 8 + 40 * number, ) * 3 )
-    drawing = ImageDraw.Draw( image )
-    for _ in range( 30 ):
-        x, y = chance.randrange( 1200 ), chance.randrange( 640 )
-        drawing.ellipse( [ x, y, x + 80, y + 80 ], fill = ( chance.randrange( 256 ), ) * 3 )
-    path = os.path.join( folder, 'image_%d.png' % number )
-    image.save( path )
-    whole = ImageStat.Stat( image.convert( 'L' ) ).mean[ 0 ]
-    jpeg = path[ : -4 ] + '.jpg'; image.save( jpeg, quality = 95 )
-    assert abs( light.measure_image( path )[ 0 ] - whole ) < 1.5, ( path, light.measure_image( path ), whole )
-    assert abs( light.measure_image( jpeg )[ 0 ] - whole ) < 1.5, ( jpeg, light.measure_image( jpeg ), whole )
-    frames.append( whole )
-subprocess.run( [ 'ffmpeg', '-v', 'error', '-framerate', '1', '-i', os.path.join( folder, 'image_%d.png' ), '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', os.path.join( folder, 'clip.mp4' ) ], check = True )
-measured = light.measure_video( os.path.join( folder, 'clip.mp4' ), 2 )
-assert len( measured ) == 6 and all( abs( value[ 0 ] - whole ) < 1.5 for value, whole in zip( measured, frames ) ), ( measured, frames )
-PYTHON
-check "sheets by brightness: one overview and one per dataset, copied for the human in light/" bash -c "[ -s '${output}/8-output/8-light_sheets/0-overview_by_light.jpg' ] && [ \$( ls '${output}/8-output/8-light_sheets' | wc -l ) -ge 3 ] && [ -s '${sheets}/light/0-overview_by_light.jpg' ]"
-check "the manifest has darkest_usable_brightness, and the message says how to choose it" bash -c "head -n 1 '${template}' | grep -q 'Human Input Optional: darkest_usable_brightness (same for every row' && grep -q 'darkest_usable_brightness' '${message}'"
 check "the message does not list the selections as other tables" bash -c "! grep -q 'Also in the folder' '${message}'"
 check "the message names no home folder and no full path of the scratch project" bash -c "! grep -q '/home/' '${message}' && ! grep -q '${base}' '${message}' '${output}/6-output/6-template_report.md'"
-again() {   # run 009 again on this run; $1 = message file
-    python3 "${run_folder}/009-python-write_for_the_human.py" --input_project_root "${project}" --input_rows "${output}/2-output/2-rows_of_the_selection.tsv" --input_template "${template}" \
+again() {   # run 008 again on this run; $1 = message file
+    python3 "${run_folder}/008-python-write_for_the_human.py" --input_project_root "${project}" --input_rows "${output}/2-output/2-rows_of_the_selection.tsv" --input_template "${template}" \
         --input_report "${output}/6-output/6-template_report.md" --input_contact_sheets "${output}/7-output/7-contact_sheets" --input_overview "${output}/7-output/7-overview.jpg" \
-        --input_light_sheets "${output}/8-output/8-light_sheets" --input_light_summary "${output}/8-output/8-light_summary.tsv" \
         --input_run_identity data_01-code_01-settings_01 --output_message "$1" > /dev/null
 }
 revision="${preparation}/${template_base}-updated_01.tsv"
@@ -322,12 +283,12 @@ echo "from an earlier run" >> "${working}"
 again "${base}/message_rerun.md"
 check "a different earlier -updated_00 is never overwritten; this run's copies get the run's identity in their names" bash -c "tail -1 '${working}' | grep -q 'from an earlier run' && cmp -s '${preparation}/${template_base}-data_01-code_01-settings_01-updated_00.tsv' '${template}' && [ -d '${preparation}/${template_base}-data_01-code_01-settings_01-contact_sheets' ] && grep -q 'already held a different table' '${base}/message_rerun.md'"
 
-echo "== 10. Script 010: the run log"
-log="${output}/10-output/10-run_log.md"
+echo "== 10. Script 009: the run log"
+log="${output}/9-output/9-run_log.md"
 check "the run log gives the identity, software, input, output and the message" bash -c "for part in 'Identity, data' 'ffmpeg:' 'exiftool:' 'Selection_Identifier: ${selection}' 'Manifest template' 'Contact sheets: .*(${number})' 'What the human does next'; do grep -q \"\$part\" '${log}' || exit 1; done"
 check "it records the working copy, step 2's own" grep -q "Working copy for the human .*-updated_00.tsv" "${log}"
 check "it has six evaluation points, as its last section" bash -c "[ \"\$( grep '^## ' '${log}' | tail -n 1 )\" = '## Evaluation points (for the human)' ] && sed -n '/^## Evaluation points/,\$p' '${log}' | grep -q '^6[.] '"
-check "it names the protocol version and the environment is written" bash -c "grep -q '^- Protocol followed: version [0-9]' '${log}' && [ \$( grep -cv '^#' '${output}/10-output/10-environment.txt' ) -gt 10 ]"
+check "it names the protocol version and the environment is written" bash -c "grep -q '^- Protocol followed: version [0-9]' '${log}' && [ \$( grep -cv '^#' '${output}/9-output/9-environment.txt' ) -gt 10 ]"
 
 echo "== 11. Other selections, and failures"
 selection_2="$( add_selection 02 "'timelapse_A' in row['Added_Path'] and row['Kind'] == 'Image_Set' or 'broken_clip' in row['Added_Path']" )"

@@ -1,0 +1,69 @@
+# ============================================================================
+# START HERE: the one file the human edits for this run
+# ============================================================================
+# AI: Claude Code | Opus 5.5 | 2026 November 30 | Purpose: settings for CABBAGE phase 2 step 4, apply the YOLO model trained in step 3 to every usable image of the prepared datasets on a rented GPU machine, and score it on the human's depictions of test images (the final test)
+# Human: Eric Edsinger
+#
+# After copying the template into analysis/, the AI runs it from the run folder:   bash RUN-workflow.sh root@<host>:<port> [ root@<host>:<port> ... ]
+# Do not run the template. Copy it into analysis/ first:
+#   bash code/cabbage_RUN_tools/RUN-copy_step_template_to_analysis.sh phase_02-segmentation/step_04-apply_yolo   (then RUN-set_run_details.sh)
+#
+# The human's approvals are recorded in the run folder (not here; convention 44), with code/cabbage_RUN_tools/RUN-record_human_approval.sh:
+#   upload_to_rented_machines   always (the images and videos are sent to the rented machines);
+#   final_test                  when test recordings are among the datasets (which_datasets), or test depictions are given.
+# Nothing secret goes in this file. The SSH private key stays on the analysis machine (only its path is given here).
+# ============================================================================
+
+# The data of this step: the identifier of the imported manifest whose datasets phase 1 step 4 prepared, for example
+# cabbage_input_0000000006.
+datasets:
+  - dataset_identifier: identifier_of_the_imported_manifest_here
+
+# The model: the identifier of the table of human depictions that step 3's model was trained on (step 3's handoff), for example
+# cabbage_input_0000000007, and the step 3 run that trained it, which step 3's handoff must name. Its best model (best.pt) is used.
+# Naming the run makes a new model a new setting, so the run's identity shows which model it applied (2026-11-30).
+model_trained_on: identifier_of_the_human_depictions_table_here
+model_from_run: name_of_the_step_3_run_here
+
+# Free text naming the experiment, written into every depiction (letters, numbers, "_" and ".").
+experiment_identifier: SET_BEFORE_RUNNING
+
+# Which prepared datasets: all, train, validation, test, none (their data_split in the manifest), or a list of dataset identifiers.
+# Test recordings need the run's final_test approval.
+which_datasets: all
+
+# Which images of each dataset: all of its usable part, a number evenly spread, or listed by number (as in step 1).
+images:
+  choose: all
+
+# YOLO (Ultralytics; AGPL-3.0 license). The version is pinned in yolo_gpu_requirements.txt, the same as step 3's.
+yolo:
+  # The longer side of the image as the model sees it, in pixels: the size it was trained at (step 3).
+  image_size_in_pixels: 1280
+  # Finds less sure than this are not kept. The same value as step 3's evaluation (lowest_confidence).
+  lowest_confidence: 0.25
+  # Images given to the GPU at once.
+  batch_size: 16
+
+# The final test (optional): the identifier of an imported table of the human's depictions of test images
+# (cabbage-phase_02-human_test_depictions-<details>.tsv, made with step 2's tool 000, image_use test), or none.
+# A found outline counts as right when it overlaps a human depiction of the same class by at least overlap_needed
+# (intersection over union), as in step 3.
+final_test:
+  human_test_depictions: none
+  overlap_needed: 0.5
+
+# For the human to look at: per dataset, a plot of the number of depictions of each class in every image, over the images, and
+# overlays of a few images evenly spread over each dataset.
+overlays:
+  number_per_dataset: 6
+  width_in_pixels: 1280
+
+# The rented GPU machines (Runpod pods). Their addresses are given when the run is started, not here.
+private_key_file: ~/.ssh/cabbage_gpu_machine   # the private half of the key whose public half is on the GPU machine; set it to yours
+# Working folder on the machine. /root is the pod's own disk; some pods' /workspace is network storage that refuses to change a
+# file's owner, which the copying does (found on 2026-11-26).
+remote_folder: /root/cabbage
+
+# Number of processor cores the scripts may use on the analysis machine
+cores: 8

@@ -159,16 +159,14 @@ for line, ( x, y, area ) in zip( list( open( sys.argv[ 1 ] ) )[ 1 : ], areas ):
     if mask.histogram()[ 255 ] != int( area ) or abs( ( box[ 0 ] + box[ 2 ] - 1 ) / 2 - float( x ) ) > 1 or abs( ( box[ 1 ] + box[ 3 ] - 1 ) / 2 - float( y ) ) > 1:
         sys.exit( 1 )
 PYTHON
-check "every image has its brightness, that of its file, and its number of depictions; also the ones with fewer" env PYTHONDONTWRITEBYTECODE=1 python3 - "${everything}/output/4-output/4-${manifest}-cabbage_outside_data_0000000001-images.tsv" "${project}" <<'PYTHON'
-import glob, sys
-from PIL import Image, ImageStat
-rows = [ line.rstrip( '\n' ).split( '\t' ) for line in open( sys.argv[ 1 ] ) ][ 1 : ]
-if [ row[ 3 ] for row in rows ] != [ str( number ) for number in range( 2, 9 ) ] or [ row[ 5 ] for row in rows ] != [ '3', '3', '3', '2', '3', '3', '3' ][ 0 : 3 ] + [ '2', '3', '3', '3' ]:
+check "every image has its number of depictions, also the ones with fewer, and no brightness (D63)" env PYTHONDONTWRITEBYTECODE=1 python3 - "${everything}/output/4-output/4-${manifest}-cabbage_outside_data_0000000001-images.tsv" <<'PYTHON'
+import sys
+lines = [ line.rstrip( '\n' ).split( '\t' ) for line in open( sys.argv[ 1 ] ) ]
+header, rows = lines[ 0 ], lines[ 1 : ]
+if any( 'brightness' in column for column in header ) or not header[ 4 ].startswith( 'number_of_depictions' ):
     sys.exit( 1 )
-for row in rows:
-    path = glob.glob( sys.argv[ 2 ] + '/analysis/phase_01-human_input/**/cabbage_outside_data_0000000001_image_' + row[ 3 ] + '-prepared.jpg', recursive = True )[ 0 ]
-    if abs( ImageStat.Stat( Image.open( path ).convert( 'L' ) ).mean[ 0 ] - float( row[ 4 ] ) ) > 0.5:
-        sys.exit( 1 )
+if [ row[ 3 ] for row in rows ] != [ str( number ) for number in range( 2, 9 ) ] or [ row[ 4 ] for row in rows ] != [ '3', '3', '3', '2', '3', '3', '3' ]:
+    sys.exit( 1 )
 PYTHON
 check "the tables are all lowercase in their columns, with no empty cell" python3 - "${everything}/output" <<'PYTHON'
 import glob, re, sys

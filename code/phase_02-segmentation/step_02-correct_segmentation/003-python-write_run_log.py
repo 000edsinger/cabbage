@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AI: Claude Code | Opus 5.5 | 2026 November 25 | Purpose: write the run log for a CABBAGE phase 2 step 2 run: what ran, from which template, with what changes, software versions, the labels checked, the training set written, and points for the human to evaluate
 # Human: Eric Edsinger
+# 2026-11-30: human depictions instead of labels, with their depictions_identifier (D64); no brightness (D63) (Eric, 2026-11-27).
 # Adapted from phase 2 step 1's script 006.
 
 """
@@ -8,7 +9,7 @@ CABBAGE phase 2, step 2, script 003: write the run log (always the last script o
 
 For non-programmers: this records, in one readable file, everything needed to understand and repeat this run: when it ran, which
 template it was copied from (and the git commit), which files in this run folder were changed after copying, the software, the
-table of labels it read (with its checksum), what is in the training set, and what the human should look at. RUN-workflow.sh prints
+table of human depictions it read (with its checksum and its depictions_identifier, framework D64), what is in the training set, and what the human should look at. RUN-workflow.sh prints
 the evaluation points from this log at the end of the run. They are the log's last section (CONVENTIONS.md convention 37).
 
 Usage (normally called by the Snakefile):
@@ -128,9 +129,24 @@ def compare_with_copy( input_run_folder, files___checksums_at_copy ):
     return sorted( changed_files ), added_files, removed_files
 
 
+def depictions_identifier( table_path, project_root ):
+    """depictions_human_<the table's import identifier>_<the details of its file name> (framework D64), from the map of imported files."""
+    identifier = os.path.splitext( os.path.basename( table_path ) )[ 0 ]
+    details = 'status_not_determinable'
+    map_path = os.path.join( project_root, 'human', 'input', 'imported', 'human_input_identifiers.tsv' )
+    if os.path.exists( map_path ):
+        with open( map_path ) as input_file:
+            for line in input_file:
+                parts = line.rstrip( '\n' ).split( '\t' )
+                if parts[ 0 ] == identifier and len( parts ) > 2:
+                    match = re.match( r'^cabbage-phase_02-human_depictions-(.+)\.tsv$', parts[ 2 ] )
+                    details = match.group( 1 ) if match else details
+    return 'depictions_human_' + identifier + '_' + details
+
+
 def main():
     parser = argparse.ArgumentParser( description = 'Write the run log for a CABBAGE phase 2 step 2 run' )
-    for name in ( 'run_folder', 'config', 'labels', 'images', 'table', 'written', 'project_root' ):
+    for name in ( 'run_folder', 'config', 'human_depictions', 'images', 'table', 'written', 'project_root' ):
         parser.add_argument( '--input_' + name, required = True )
     parser.add_argument( '--output_run_log', required = True )
     parser.add_argument( '--output_environment', required = True )
@@ -209,8 +225,8 @@ def main():
         '',
         '## Input (script 001)',
         '',
-        '- Labels: `' + arguments.input_labels + '` (SHA-256 ' + checksum_of_file( arguments.input_labels ) + ')',
-        '- Images labeled: ' + str( len( table_rows ) ) + ' (`' + arguments.input_images + '`); the check found no problem (script 001)',
+        '- Human depictions: `' + depictions_identifier( arguments.input_human_depictions, project_root ) + '`, the table `' + arguments.input_human_depictions + '` (SHA-256 ' + checksum_of_file( arguments.input_human_depictions ) + ')',
+        '- Images with human depictions: ' + str( len( table_rows ) ) + ' (`' + arguments.input_images + '`); the check found no problem (script 001)',
         '',
         '## Output (script 002)',
         '',
@@ -220,23 +236,22 @@ def main():
         '',
         '## By recording and use',
         '',
-        '| Dataset | Use | Images | ' + ' | '.join( name.replace( 'number_of_', '' ).replace( '_outlines', '' ) + ' outlines' for name in table_head[ 7 : ] ) + ' | Brightness: darkest | median | brightest |',
-        '|---|---|---|' + '---|' * len( table_head[ 7 : ] ) + '---|---|---|',
+        '| Dataset | Use | Images | ' + ' | '.join( name.replace( 'number_of_', '' ).replace( '_outlines', '' ) + ' outlines' for name in table_head[ 6 : ] ) + ' |',
+        '|---|---|---|' + '---|' * len( table_head[ 6 : ] ),
     ]
     groups = {}
     for row in table_rows:
         groups.setdefault( ( row[ 0 ], row[ 2 ] ), [] ).append( row )
     for ( dataset, use ), rows in sorted( groups.items() ):
-        light = sorted( float( row[ 6 ] ) for row in rows )
-        log_lines.append( '| ' + ' | '.join( [ dataset, use, str( len( rows ) ) ] + [ str( sum( int( row[ 7 + index ] ) for row in rows ) ) for index in range( len( table_head[ 7 : ] ) ) ] + [ '%.1f' % light[ 0 ], '%.1f' % light[ len( light ) // 2 ], '%.1f' % light[ -1 ] ] ) + ' |' )
+        log_lines.append( '| ' + ' | '.join( [ dataset, use, str( len( rows ) ) ] + [ str( sum( int( row[ 6 + index ] ) for row in rows ) ) for index in range( len( table_head[ 6 : ] ) ) ] ) + ' |' )
     log_lines += [ '', '## Configuration used', '', '```yaml', config_text.rstrip( '\n' ), '```', '' ]
     # Last, as convention 37 asks: the evaluation points (RUN-workflow.sh prints them from here)
     log_lines += [
         '## Evaluation points (for the human)',
         '',
         '1. The counts: as many outlines per image as there are individuals and tags to see (fewer in the dark is expected).',
-        '2. Training and validation: every level of light in both, and validation images only from the validation stretches.',
-        '3. A few images with their outlines drawn over them (in X-AnyLabeling, or from the label files): the outlines sit on the animals.',
+        '2. Training and validation: day and night in both, and validation images only from the validation stretches.',
+        '3. A few images with their outlines drawn over them (in X-AnyLabeling, or from the YOLO label files): the outlines sit on the animals.',
         '4. Nothing from a test recording.',
         '',
     ]

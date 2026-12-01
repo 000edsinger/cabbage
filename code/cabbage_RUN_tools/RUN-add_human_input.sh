@@ -45,7 +45,8 @@ fi
 case "${name}" in
     *-human_dataset_selection-*.tsv) check="phase_01-human_input/step_02-describe_datasets/001-python-check_selection.py --input_selection" ;;
     *-human_manifest_template-*.tsv) check="phase_01-human_input/step_03-verify_datasets/001-python-check_manifest.py --input_manifest" ;;
-    cabbage-phase_02-human_labels-*.tsv) check="phase_02-segmentation/step_02-correct_segmentation/001-python-check_labels.py --input_labels" ;;
+    cabbage-phase_02-human_depictions-*.tsv) check="phase_02-segmentation/step_02-correct_segmentation/001-python-check_human_depictions.py --input_human_depictions" ;;
+    cabbage-phase_02-human_test_depictions-*.tsv) check="phase_02-segmentation/step_04-apply_yolo/000-python-check_human_test_depictions.py --input_human_test_depictions" ;;
     *) check="" ;;
 esac
 if [ -n "${check}" ]; then

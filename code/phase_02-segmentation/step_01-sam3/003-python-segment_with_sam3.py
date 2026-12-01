@@ -2,6 +2,7 @@
 # AI: Claude Code | Opus 5.5 | 2026 November 24 | Purpose: on the GPU machine, segment the listed images and video frames with SAM 3 from text prompts, writing one line of results per image, and carrying on where it stopped
 # Human: Eric Edsinger
 # 2026-11-25: crops: SAM 3 again, at full resolution, around what it found in the whole image (Eric, 2026-11-25).
+# 2026-11-30: brightness no longer measured (Eric, 2026-11-27, framework D63).
 
 """
 CABBAGE phase 2, step 1, script 003: segment with SAM 3 (runs on a GPU machine, started by script 002)
@@ -10,8 +11,7 @@ For non-programmers: for each image in the list, SAM 3 is asked to find everythi
 "sand dollar"). Every object it finds above the confidence threshold becomes one depiction (framework section 5.4), with its
 outline (mask), its center, its area and its score. Nothing is judged here: that is for the filter phase.
 
-The brightness of each image is measured too (Eric, 2026-11-24): the average of its gray values, 0 (black) to 255 (white), over
-all its pixels. Nothing is left out because of it; it can tell later phases which images are too dark to see anything in.
+Brightness is not measured here (Eric, 2026-11-27, framework D63): it is computed later, where a question needs it.
 
 A video is read frame by frame as a player shows it (ffmpeg applies the turn stored in the file); frame N is image N.
 
@@ -155,7 +155,7 @@ def back_in_image( mask, crop, width, height ):
 
 
 def line_of( number, image, found, crops, found_in_crops, seconds ):
-    size, brightness = image.size, float( numpy.asarray( image.convert( 'L' ) ).mean() )
+    size = image.size
     depictions = [ dict( depiction_of( *item ), crop = 0 ) for item in found ]
     for mask, _, score, prompt, crop in found_in_crops:
         whole = back_in_image( mask, crop, *size )
@@ -165,7 +165,7 @@ def line_of( number, image, found, crops, found_in_crops, seconds ):
         around = found[ crop[ 'around' ] - 1 ][ 0 ]
         depictions.append( dict( depiction_of( whole, ( columns[ 0 ], rows[ 0 ], columns[ -1 ] + 1, rows[ -1 ] + 1 ), score, prompt ), crop = crop[ 'number' ],
                                  overlap = round( float( ( whole & around ).sum() ) / float( ( whole | around ).sum() ), 4 ), edge = bool( mask[ 0 ].any() or mask[ -1 ].any() or mask[ :, 0 ].any() or mask[ :, -1 ].any() ) ) )
-    return json.dumps( { 'image': number, 'width': size[ 0 ], 'height': size[ 1 ], 'seconds': round( seconds, 4 ), 'brightness': round( brightness, 3 ), 'crops': crops, 'depictions': depictions } ) + '\n'
+    return json.dumps( { 'image': number, 'width': size[ 0 ], 'height': size[ 1 ], 'seconds': round( seconds, 4 ), 'crops': crops, 'depictions': depictions } ) + '\n'
 
 
 def complete_lines( path ):

@@ -7,8 +7,6 @@ History:
   2026-11-24  Initial version (Eric: phase 1 in four steps: select, describe, verify, prepare). Scripts 003 to 006, 008 and
               009 are adapted from step 1, make the manifest template, of 2026-11-21 to 2026-11-24, and 002 is extended;
               001 (check the selection) and 007 (contact sheets) are new.
-  2026-11-26  Script 008, the light of every image and sheets by brightness, and the manifest's darkest_usable_brightness
-              (Eric); the message and the run log are now 009 and 010.
 ============================================================================ -->
 
 # Phase 1, step 2: describe datasets
@@ -29,15 +27,14 @@ History:
 | `003-python-read_video_facts.py` | ffprobe on every video header: size, frames, duration, the frame rate the file reports, rotation tag (clockwise), recording time (Apple's `creationdate` only), the file's own creation time (apart), camera, number of video streams | `output/3-output/3-video_facts.tsv` |
 | `004-python-read_image_facts.py` | Pillow on every single image and every image of every set (headers and EXIF only): size and orientation tag as stored, format, time taken, camera; a summary per set; Live Photo pairs among the selected | `output/4-output/4-image_facts.tsv`, `4-image_set_images/`, `4-live_photo_pairs.tsv` |
 | `005-python-read_companion_files.py` | Files that recording apps write beside an image set (first reader: Skyflow exports), looked up among everything imported, since they are not datasets themselves | `output/5-output/5-companion_facts.tsv`, `5-image_set_capture_times/` |
-| `006-python-write_manifest_template.py` | Joins everything into the template (69 columns; the map's bookkeeping columns are left out); fills in the interval where it was found, with its evidence; a report of what is worth a look | `output/6-output/6-cabbage-phase_01-human_manifest_template-selection_<identifier>.tsv`, `6-template_report.md` |
+| `006-python-write_manifest_template.py` | Joins everything into the template (68 columns; the map's bookkeeping columns are left out); fills in the interval where it was found, with its evidence; a report of what is worth a look | `output/6-output/6-cabbage-phase_01-human_manifest_template-selection_<identifier>.tsv`, `6-template_report.md` |
 | `007-python-make_contact_sheets.py` | One contact sheet per dataset and one overview, as a viewer shows the files (the template's rotations are still empty). The same script as in step 3; the tests compare the two | `output/7-output/7-contact_sheets/`, `7-overview.jpg`, `7-contact_sheets.tsv` |
-| `008-python-measure_light.py` | The brightness (average gray value, 0 to 255) and contrast of every image and every video frame of the selected datasets, measured on a small copy (Eric, 2026-11-26); sheets of images at ten steps of brightness, as they are and brightened for the eye, one for all datasets and one per dataset, for the human to choose `darkest_usable_brightness` | `output/8-output/8-brightness_of_every_image.tsv`, `8-light_summary.tsv`, `8-light_sheets/` |
-| `009-python-write_for_the_human.py` | Writes what the human does next; puts the working copy of the template, and a copy of the sheets (the sheets by brightness in their folder `light/`), in `input_preparation/cabbage_inputs/phase_01/`, never overwriting anything there | `output/9-output/9-for_the_human.md` |
-| `010-python-write_run_log.py` | The run log (always the last script) | `output/10-output/10-run_log.md`, `10-environment.txt` |
+| `008-python-write_for_the_human.py` | Writes what the human does next; puts the working copy of the template, and a copy of the sheets, in `input_preparation/cabbage_inputs/phase_01/`, never overwriting anything there | `output/8-output/8-for_the_human.md` |
+| `009-python-write_run_log.py` | The run log (always the last script) | `output/9-output/9-run_log.md`, `9-environment.txt` |
 
 ## The template
 
-One row per selected dataset. First `Added_File_Name` and `Added_Path`; then the 33 columns for the human, each header starting "Human Input Required:" or, if it may stay empty, "Human Input Optional:", with `Include` first; then what is of use from the map; then the facts found. Each header says whether the column is **per dataset** or **the same for every row of this setup** (one CABBAGE project per imaging setup), which step or phase first needs it, and the allowed values.
+One row per selected dataset. First `Added_File_Name` and `Added_Path`; then the 29 columns for the human, each header starting "Human Input Required:" or, if it may stay empty, "Human Input Optional:", with `Include` first; then what is of use from the map; then the facts found. Each header says whether the column is **per dataset** or **the same for every row of this setup** (one CABBAGE project per imaging setup), which step or phase first needs it, and the allowed values.
 
 The interval is filled in from, in this order: the capture times in companion files; the images' EXIF times, only if every image gives a fraction of a second (whole seconds are good only to about a second) and the times are in image order; the recording app's interval setting, a nominal value, which `Interval_Evidence` names as such. An interval of 0 is never filled in, nor one for a set of a single image. Possible gaps come from the capture times where there are any, otherwise from the EXIF times. The report lists intervals found but not filled in, sets with no interval worked out, image sets with an orientation tag, and sets whose times are not in order (Eric, 2026-11-22). Headers hold no double quotes, so that a spreadsheet saving the table as tab-separated text leaves them as they are.
 

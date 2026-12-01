@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AI: Claude Code | Opus 5.5 | 2026 November 17 | Purpose: on the analysis machine, draw the SAM 3 masks of a sample of images as overlays and sheets, and count the depictions of every image
 # Human: Eric Edsinger
+# 2026-11-30: brightness no longer shown or summarized (Eric, 2026-11-27, framework D63).
 # 2026-11-25: overlays and counts are of the whole images; what was found in crops is in the tables.
 # 2026-11-24: rewritten for phase 1's prepared datasets: a sample per dataset, a sheet per dataset and prompt, counts of every image, and a copy of the sheets for the human.
 
@@ -10,8 +11,7 @@ CABBAGE phase 2, step 1, script 005: draw overlays, and count
 For non-programmers: for a sample of each dataset's images, evenly spread, this draws every mask in its own color with its
 number and score, one picture per image and prompt, and one sheet per dataset and prompt. They are for the human to see missed,
 merged or false depictions. It also counts the depictions of every image that was segmented, and compares the counts with the
-number of individuals the manifest gives. Each image's brightness is beside its counts: an image with fewer than expected may be
-too dark to see them in, which is no fault of SAM 3. The sheets and the summary are also put in the human's
+number of individuals the manifest gives. The sheets and the summary are also put in the human's
 input_preparation/cabbage_inputs/phase_02/, in a folder named like this run, never overwriting one there.
 
 Usage (normally called by the Snakefile): see the Snakefile.
@@ -147,12 +147,9 @@ def main():
 
     def work( row ):
         identifier, kind = row[ 'dataset_identifier' ], row[ 'dataset_kind' ]
-        brightness = {}
         base = os.path.join( arguments.input_depictions_folder, '4-' + arguments.input_manifest_identifier + '-' + identifier )
         numbers = list( files[ identifier ] )
         shown = evenly_spread( numbers, sample )
-        for image in read_table( base + '-images.tsv' ):
-            brightness[ int( image[ 'image_number' ] ) ] = image[ 'image_brightness' ]
         counts = { ( number, prompt ): 0 for number in numbers for prompt in prompts }
         areas = { prompt: [] for prompt in prompts }
         details = { number: {} for number in shown }
@@ -175,7 +172,7 @@ def main():
             picture = pictures.pop( number ) if kind == 'video' else read_pictures( files[ identifier ][ number ], kind, [ number ] )[ number ]
             for place, prompt in enumerate( prompts, start = 1 ):
                 depictions = [ ( int( key ), value[ 1 ], value[ 2 ] ) for key, value in details[ number ].items() if value[ 0 ] == prompt ]
-                drawn = draw( picture, depictions, width, 'image ' + str( number ) + ': ' + str( len( depictions ) ) + ' found with "' + prompt + '"; brightness ' + '%.0f' % float( brightness[ number ] ) )
+                drawn = draw( picture, depictions, width, 'image ' + str( number ) + ': ' + str( len( depictions ) ) + ' found with "' + prompt + '"' )
                 drawn.save( os.path.join( arguments.output_overlays, identifier + '-image_%06d-prompt_%d.jpg' % ( number, place ) ), quality = 90 )
                 small = drawn.copy()
                 small.thumbnail( ( SHEET_WIDTH_IN_PIXELS, SHEET_WIDTH_IN_PIXELS ) )
@@ -192,7 +189,7 @@ def main():
                 sheet.paste( image, ( GAP + ( position % SHEET_IMAGES_PER_ROW ) * ( cell[ 0 ] + GAP ), 2 * GAP + 2 * LABEL_HEIGHT + ( position // SHEET_IMAGES_PER_ROW ) * ( cell[ 1 ] + GAP ) ) )
             name = re.sub( r'[^A-Za-z0-9._-]+', '_', row[ 'added_file_name' ] )[ : 60 ].strip( '_' )
             sheet.save( os.path.join( arguments.output_sheets, name + '-' + identifier + '-prompt_%d.jpg' % place ), quality = 88 )
-        return row, numbers, counts, areas, brightness
+        return row, numbers, counts, areas
 
     with concurrent.futures.ThreadPoolExecutor( max_workers = max( 1, int( config.get( 'cores', 4 ) ) ) ) as pool:
         try:
@@ -201,32 +198,28 @@ def main():
             stop( [ 'An overlay could not be made: ' + ( str( problem ) or type( problem ).__name__ ) ] )
 
     with open( arguments.output_counts, 'w' ) as counts_file, open( arguments.output_summary, 'w' ) as summary_file:
-        counts_file.write( '\t'.join( [ 'dataset_identifier', 'image_number', 'text_prompt', 'number_of_depictions', 'expected_individuals (from the manifest)', 'image_brightness (average gray value, 0 to 255)' ] ) + '\n' )
+        counts_file.write( '\t'.join( [ 'dataset_identifier', 'image_number', 'text_prompt', 'number_of_depictions', 'expected_individuals (from the manifest)' ] ) + '\n' )
         summary_file.write( '\t'.join( [ 'dataset_identifier', 'added_file_name (the name the human knows)', 'text_prompt', 'number_of_images (segmented)', 'expected_individuals (from the manifest)',
-                                         'depictions_per_image (average)', 'images_as_expected_in_percent', 'images_with_fewer_in_percent', 'images_with_more_in_percent', 'images_with_none_in_percent', 'area_in_pixels_median (of all depictions)',
-                                         'image_brightness_darkest (average gray value of the darkest image, 0 to 255)', 'image_brightness_median', 'image_brightness_brightest', 'image_brightness_median_of_images_with_fewer (the images in which fewer were found than expected)' ] ) + '\n' )
-        for row, numbers, counts, areas, brightness in results:
+                                         'depictions_per_image (average)', 'images_as_expected_in_percent', 'images_with_fewer_in_percent', 'images_with_more_in_percent', 'images_with_none_in_percent', 'area_in_pixels_median (of all depictions)' ] ) + '\n' )
+        for row, numbers, counts, areas in results:
             expected = row[ 'expected_individuals' ]
             known = expected.isdigit()
-            ranked = sorted( float( brightness[ number ] ) for number in numbers )
             for prompt in prompts:
                 found = [ counts[ ( number, prompt ) ] for number in numbers ]
                 for number, count in zip( numbers, found ):
-                    counts_file.write( '\t'.join( [ row[ 'dataset_identifier' ], str( number ), prompt, str( count ), expected, brightness[ number ] ] ) + '\n' )
+                    counts_file.write( '\t'.join( [ row[ 'dataset_identifier' ], str( number ), prompt, str( count ), expected ] ) + '\n' )
 
                 def percent( condition ):
                     return '%.1f' % ( 100.0 * sum( 1 for count in found if condition( count ) ) / len( found ) )
                 compared = [ percent( lambda count: count == int( expected ) ), percent( lambda count: count < int( expected ) ), percent( lambda count: count > int( expected ) ) ] if known else [ 'status_not_determinable' ] * 3
-                darker = sorted( float( brightness[ number ] ) for number, count in zip( numbers, found ) if known and count < int( expected ) )
                 ordered = sorted( areas[ prompt ] )
                 summary_file.write( '\t'.join( [ row[ 'dataset_identifier' ], row[ 'added_file_name' ], prompt, str( len( found ) ), expected, '%.2f' % ( sum( found ) / len( found ) ) ] + compared +
-                                               [ percent( lambda count: count == 0 ), str( ordered[ len( ordered ) // 2 ] ) if ordered else 'status_not_applicable', '%.1f' % ranked[ 0 ], '%.1f' % ranked[ len( ranked ) // 2 ], '%.1f' % ranked[ -1 ],
-                                                 '%.1f' % darker[ len( darker ) // 2 ] if darker else 'status_not_applicable' if known else 'status_not_determinable' ] ) + '\n' )
+                                               [ percent( lambda count: count == 0 ), str( ordered[ len( ordered ) // 2 ] ) if ordered else 'status_not_applicable' ] ) + '\n' )
     target = os.path.join( arguments.input_project_root, PREPARATION, arguments.input_run_name + '-overlay_sheets' )
     if os.path.isdir( os.path.dirname( target ) ) and not os.path.exists( target ):
         shutil.copytree( arguments.output_sheets, target )
         shutil.copyfile( arguments.output_summary, os.path.join( target, '0-counts_summary.tsv' ) )
-    print( 'Drew the overlays of ' + str( len( datasets ) ) + ' datasets, and counted the depictions of ' + str( sum( len( numbers ) for _, numbers, _, _, _ in results ) ) + ' images' )
+    print( 'Drew the overlays of ' + str( len( datasets ) ) + ' datasets, and counted the depictions of ' + str( sum( len( numbers ) for _, numbers, _, _ in results ) ) + ' images' )
 
 
 if __name__ == '__main__':

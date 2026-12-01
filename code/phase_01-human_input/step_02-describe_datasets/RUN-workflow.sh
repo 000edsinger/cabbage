@@ -46,21 +46,20 @@ done
 # --- A finished run is not run again: its folder is the record of what ran (convention 39; reviews of 2026-11-22). ---
 # --- Its evaluation points are printed, and its message, with the table's current versions worked out now, so a  ---
 # --- human who has saved revisions since is never told to save over one.                                         ---
-if [ -f output/10-output/10-run_log.md ]; then
-    finished_at="$( sed -n 's/^- Log written: //p' output/10-output/10-run_log.md | head -n 1 )"
+if [ -f output/9-output/9-run_log.md ]; then
+    finished_at="$( sed -n 's/^- Log written: //p' output/9-output/9-run_log.md | head -n 1 )"
     echo "CABBAGE ${step_name} ${run_name}: this run finished on ${finished_at}. A finished run is not run again; nothing was changed."
-    echo "Run log: ${run_folder}/output/10-output/10-run_log.md"
+    echo "Run log: ${run_folder}/output/9-output/9-run_log.md"
     echo ""
-    sed -n '/^## Evaluation points/,$p' output/10-output/10-run_log.md
+    sed -n '/^## Evaluation points/,$p' output/9-output/9-run_log.md
     run_identity="$( awk -F'\t' '$1=="data"||$1=="code"||$1=="settings"{printf "%s%s", sep, $2; sep="-"}' run_identity.tsv )"
     template="$( ls output/6-output/6-cabbage-*.tsv )"
     echo "(The message of this run, with the table's latest version and next name as they are now:)"
     echo ""
-    python3 009-python-write_for_the_human.py --input_project_root "${project_folder}" \
+    python3 008-python-write_for_the_human.py --input_project_root "${project_folder}" \
         --input_rows output/2-output/2-rows_of_the_selection.tsv --input_template "${template}" \
         --input_report output/6-output/6-template_report.md --input_contact_sheets output/7-output/7-contact_sheets \
-        --input_overview output/7-output/7-overview.jpg --input_light_sheets output/8-output/8-light_sheets --input_light_summary output/8-output/8-light_summary.tsv \
-        --input_run_identity "${run_identity}" --output_message - --refresh_only
+        --input_overview output/7-output/7-overview.jpg --input_run_identity "${run_identity}" --output_message - --refresh_only
     exit 0
 fi
 
@@ -127,10 +126,10 @@ if [ "${snakemake_exit_code}" -ne 0 ]; then
     exit "${snakemake_exit_code}"
 fi
 
-echo "Run log: ${run_folder}/output/10-output/10-run_log.md"
+echo "Run log: ${run_folder}/output/9-output/9-run_log.md"
 echo "CABBAGE ${step_name} ${run_name}: finished $( date -u "+%Y-%m-%d %H:%M:%S UTC" )"
 echo ""
 # The evaluation points, the run log's last section (CONVENTIONS.md conventions 35 and 37)
-sed -n '/^## Evaluation points/,$p' output/10-output/10-run_log.md
-# Last, so it is fresh for the AI and on screen: what the human does next, written by script 009 (Eric, 2026-11-21)
-cat output/9-output/9-for_the_human.md
+sed -n '/^## Evaluation points/,$p' output/9-output/9-run_log.md
+# Last, so it is fresh for the AI and on screen: what the human does next, written by script 008 (Eric, 2026-11-21)
+cat output/8-output/8-for_the_human.md

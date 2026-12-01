@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AI: Claude Code | Opus 5.5 | 2026 November 21 | Purpose: write the run log for a CABBAGE phase 2 step 1 run: what ran, from which template, with what changes, software versions, the GPU machines, what was segmented and counted, and points for the human to evaluate
 # Human: Eric Edsinger
+# 2026-11-30: the counts table without brightness (Eric, 2026-11-27, framework D63).
 # 2026-11-24: in phase 2 step 1, SAM 3.
 # 2026-11-26: the run's human approvals (human_approvals.tsv), copied in full; the file is not a change to the run (Eric, 2026-11-25).
 # 2026-11-22: protocol version, environment, run tools, attempts; evaluation points last (reviews of 2026-11-21 and 2026-11-22, decided by Eric).
@@ -256,8 +257,8 @@ def main():
         '',
         '## Counts (script 005; every image segmented)',
         '',
-        '| Dataset | Name | Prompt | Images | Expected | Found per image | As expected, % | Fewer, % | More, % | None, % | Median area (pixels) | Brightness: darkest | median | brightest | median of those with fewer |',
-        '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+        '| Dataset | Name | Prompt | Images | Expected | Found per image | As expected, % | Fewer, % | More, % | None, % | Median area (pixels) |',
+        '|---|---|---|---|---|---|---|---|---|---|---|',
     ]
     log_lines += [ '| ' + ' | '.join( row ) + ' |' for row in summary_rows ]
     log_lines += [ '', '## Human approvals (human_approvals.tsv, written by code/cabbage_RUN_tools/RUN-record_human_approval.sh)', '' ]
@@ -268,7 +269,7 @@ def main():
         '## Evaluation points (for the human)',
         '',
         '1. Overlays: one mask per individual, covering its whole body.',
-        '2. Counts: look first at the datasets whose counts differ most from the expected number, and at the brightness of the images with fewer: too dark to see is no fault of SAM 3.',
+        '2. Counts: look first at the datasets whose counts differ most from the expected number, and at their overlays: some images may be too dark to see the individuals in.',
         '3. Merged or split: two individuals in one mask, or one individual in two.',
         '4. False depictions: tags, bricks, tubing, shadows or reflections masked as individuals.',
         '5. The pods: stopped.',
